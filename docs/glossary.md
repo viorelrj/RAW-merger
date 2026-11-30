@@ -15,7 +15,7 @@ differs, it's listed. Add a word here before using it in a decision.
 | **Original** | The photo as it is in your library before conversion: the pair or RAW-only photo | |
 | **Copy** | The new photo RAW Merger makes from an original: one HEIC, no RAW | "JPEG-only copy" in the PoC code |
 | **Convert** | Make the copy of an original, with its metadata and albums. Deletes nothing | |
-| **Check** | Confirm a copy exists, holds no RAW, and has the original's date, favourite and albums (S5) | `verify` in code |
+| **Check** | Confirm a copy exists, holds no RAW, and has the original's date, place, hidden flag, favourite and albums (S5, 0016) | `verify` in code |
 | **Re-link** | Photos recognising a file it has seen before and attaching the old RAW to it. The reason an untouched JPEG can't be reused | |
 | **Delete originals** | Move originals whose copy passed its check to Recently Deleted. macOS asks first. Never "remove" | `deleteOriginals` |
 | **RAW backup** | A temporary copy of a photo's RAW, made just before it is converted and deleted once its copy passes the check | |

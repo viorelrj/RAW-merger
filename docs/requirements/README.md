@@ -27,7 +27,7 @@ The owner is the only user, at a Mac, with iCloud Photos on and a large library.
 | [S2](S02-pick-photos-to-convert.md) | Pick photos and convert them | Accepted | Partly (#8 not built, #22) | 0004, 0006, 0011, 0012, 0013, 0015 |
 | [S3](S03-know-what-will-happen.md) | Know what will happen before converting | Rejected (0011) | — | 0011 |
 | [S4](S04-convert-a-batch.md) | Convert, and recover if it stops | Accepted | Partly (#10 not built, #22) | 0003, 0004, 0008, 0009, 0011, 0012, 0015 |
-| [S5](S05-check-the-copies.md) | Check the copies | Accepted | Works | 0004, 0011, 0014 |
+| [S5](S05-check-the-copies.md) | Check the copies | Accepted | Partly (#1 place and hidden flag, #37) | 0004, 0011, 0014, 0016 |
 | [S6](S06-free-the-space.md) | Delete the originals and free the space | Accepted | Works | 0003, 0004, 0011, 0015 |
 | [S7](S07-make-sure-nothing-came-back.md) | Make sure nothing came back | Accepted | Partly (#36) | 0004, 0011, 0015 |
 | [S8](S08-convert-raw-only-photos.md) | Convert RAW-only photos | Accepted | Works | 0009 |

@@ -1,7 +1,7 @@
 # S5. Check the copies
 
-- **Requirement:** Accepted (0011) · **Build:** Works
-- **Rests on:** 0004, 0011, 0014
+- **Requirement:** Accepted (0011) · **Build:** Partly (#1 place and hidden flag, #37)
+- **Rests on:** 0004, 0011, 0014, 0016
 - **Screens:** M6 Progress
 
 **When** the copies are made, **I want** proof they are right before anything is deleted, **so that** I never lose a photo.
@@ -10,6 +10,6 @@
 
 ## Acceptance criteria
 
-1. Each copy is checked: present, no RAW attached, same date (±1 s), favourite and albums as its original.
+1. Each copy is checked: present, no RAW attached, same date (±1 s), place (within 10 m, or none for both), hidden flag, favourite and albums as its original (0016).
 2. Each copy is checked when it's made, and all copies again right after the last one is made, with no wait (0014, Provisional).
 3. Only originals whose copy passed both checks are offered for deletion; the rest are counted as skipped with their originals kept.
