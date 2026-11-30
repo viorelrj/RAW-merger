@@ -1,6 +1,6 @@
 # S3. Know what will happen before converting
 
-- **Requirement:** Rejected by 0011 · **Build:** Planned
+- **Requirement:** Rejected by 0011 · **Build:** —
 - **Rests on:** 0004, 0009, 0008, 0010
 - **Screens:** M5 Review batch
 

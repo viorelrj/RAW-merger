@@ -1,6 +1,6 @@
 # 0012. Cancel a run from the Progress screen; fetch selected RAWs while you select
 
-- **Status:** Accepted · 2026-11-30 (merging the PR that adds this file accepts it)
+- **Status:** Accepted · 2026-11-30 (PR #23). Build: #22
 - **Area:** product, design, safety
 - **Supersedes:** — (adds to 0011 items 3 and 4)
 
