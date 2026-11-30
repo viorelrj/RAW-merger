@@ -1,6 +1,6 @@
 # 0013. Share from Photos selects the photos in the gallery
 
-- **Status:** Accepted · 2026-11-30 (merging the PR that adds this file accepts it)
+- **Status:** Accepted · 2026-11-30 (PR #25)
 - **Area:** product, app, safety
 - **Supersedes:** — (adds a way into M3 alongside 0011 item 1)
 

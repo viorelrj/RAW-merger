@@ -26,7 +26,6 @@ final class RunEngine: ObservableObject {
     let journals: JournalStore
     let workRoot: URL
     let nextDay: NextDayStore
-    /// 300 in the app; 0 in the self-test.
     /// Seconds between the last copy and the second check. 0 since 0014 (provisional); kept so the wait can return.
     var checkDelay: TimeInterval = 0
     var emptyPollInterval: TimeInterval = 10
