@@ -73,7 +73,7 @@ struct RootView: View {
 /// Runs `--app-selftest`, `--screenshots` or `--lab-verify` as soon as the app has launched, whether or not a window opens, writes
 /// the results to the reports folder, then quits.
 final class HeadlessDelegate: NSObject, NSApplicationDelegate {
-    static var requested: Bool { AppSelfTest.requested || Screenshots.requested || LaunchArgs.labVerify || scanTiming || renderTiming || ConvertProfile.readRequested || ConvertProfile.writeRequested || ConvertProfile.parallelRequested || ConvertProfile.cleanupRequested || VideoProbe.requested }
+    static var requested: Bool { AppSelfTest.requested || Screenshots.requested || LaunchArgs.labVerify || scanTiming || renderTiming || ConvertProfile.readRequested || ConvertProfile.writeRequested || ConvertProfile.parallelRequested || ConvertProfile.cleanupRequested || VideoProbe.requested || LensSurvey.requested }
     static var renderTiming: Bool { CommandLine.arguments.contains("--render-timing") }
 
     /// `--render-timing` (files only, never Photos): renders the render-test RAWs to HEIC 90 one at a time and three
@@ -152,6 +152,7 @@ final class HeadlessDelegate: NSObject, NSApplicationDelegate {
             if ConvertProfile.writeRequested { await ConvertProfile.runWrite(outputDir: LaunchArgs.outputDir) }
             if ConvertProfile.parallelRequested { await ConvertProfile.runParallel(outputDir: LaunchArgs.outputDir) }
             if ConvertProfile.cleanupRequested { await ConvertProfile.runCleanup(outputDir: LaunchArgs.outputDir) }
+            if LensSurvey.requested { await LensSurvey.run(outputDir: LaunchArgs.outputDir) }
             if VideoProbe.requested { await VideoProbe.run(outputDir: LaunchArgs.outputDir) }
             // Read-only PoC check; the PoC window may never open on launch, so it runs here.
             if LaunchArgs.labVerify { _ = LabModel(outputDir: LaunchArgs.outputDir).verify() }
