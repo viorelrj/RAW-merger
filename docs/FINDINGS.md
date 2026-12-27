@@ -51,6 +51,13 @@ Open questions the test answers:
 - Does iCloud storage actually drop by the RAW bytes after Recently Deleted is emptied? **[to test]**
 - Does iCloud dedupe identical bytes server-side? If so, the new JPEG may cost nothing extra. **[to test]**
 
+## What makes a conversion slow (measured 2026-12-27)
+
+On the owner's Mac the library keeps only small versions locally, so every RAW is downloaded from iCloud before it can
+be rendered: about 1.4 s per 20 MB RAW (about 15 MB/s), more than twice the render (0.58 s, or 0.25 s with three at
+once). Saving the copy (0.14–0.22 s) and the check (0.01 s) are small. The download is the bottleneck. Whether several
+downloads at once go faster than 15 MB/s in total is not measured yet. See [TEST-LOG.md](TEST-LOG.md). **[verified]**
+
 ## Sources
 
 - [Apple: PHAssetResource](https://developer.apple.com/documentation/photos/phassetresource)
