@@ -207,6 +207,11 @@ enum AppSelfTest {
             expect(z?[kCGImagePropertyExifOffsetTimeOriginal] as? String == had ?? "+02:00", "the copy has the capture time's offset, or the one the RAW already had")
             expect(z?[kCGImagePropertyExifDateTimeOriginal] as? String == local, "adding the offset doesn't change the capture time")
         }
+        // The lens Photos shows: EXIF LensModel on the copy, from EXIF or ExifAux on the RAW.
+        let rawLens = (rawExif?[kCGImagePropertyExifLensModel] as? String) ?? ((rawProps[kCGImagePropertyExifAuxDictionary] as? [String: Any])?["LensModel"] as? String)
+        if let rawLens {
+            expect(exif?[kCGImagePropertyExifLensModel] as? String == rawLens, "the copy's EXIF has the lens model Photos shows (\(rawLens))")
+        }
         // The camera's own settings.
         let aux = rawProps[kCGImagePropertyExifAuxDictionary] as? [String: Any] ?? [:]
         let style = rawProps["{PictureStyle}" as CFString] as? [String: Any] ?? [:]
