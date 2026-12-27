@@ -89,3 +89,8 @@ The gain levels off at 3–4 at once; 6 is within noise of 4, and 8 is slower. T
 | 50 | 50 | 46 MB/s | 0.45 s |
 
 Past 4 at once, more downloads add about 15–20% at most: the connection (about 45 MB/s here) is the limit.
+
+## Lens repair trial (0019), 2026-12-27
+
+The owner ran the lens repair from the Test Lab (Try 3) and confirmed that Photos' Info now shows the lens on the
+repaired copies. **[verified]** in Photos, not only in the file.
