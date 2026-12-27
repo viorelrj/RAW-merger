@@ -55,8 +55,8 @@ Open questions the test answers:
 
 On the owner's Mac the library keeps only small versions locally, so every RAW is downloaded from iCloud before it can
 be rendered: about 1.4 s per 20 MB RAW (about 15 MB/s), more than twice the render (0.58 s, or 0.25 s with three at
-once). Saving the copy (0.14–0.22 s) and the check (0.01 s) are small. The download is the bottleneck. Whether several
-downloads at once go faster than 15 MB/s in total is not measured yet. See [TEST-LOG.md](TEST-LOG.md). **[verified]**
+once). Saving the copy (0.14–0.22 s) and the check (0.01 s) are small. The download is the bottleneck. Several downloads at once
+go faster in total: about 49 MB/s at 4 at once (0.44 s per photo), and no faster at 8. See [TEST-LOG.md](TEST-LOG.md). **[verified]**
 
 ## Sources
 

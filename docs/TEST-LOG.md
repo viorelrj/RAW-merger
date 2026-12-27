@@ -48,3 +48,17 @@ Merger"). Raw numbers: `reports/profile-read.txt`, `reports/profile-write.txt`.
 | Add the copy to Photos, one change each | 0.22 s | 0.16–0.41 s |
 | Add the copy to Photos, five in one change | 0.14 s | — |
 | Check the copy | 0.01 s | — |
+
+### Parallel downloads, 2026-12-27
+
+20 more random RAWs that were not on the Mac (none of the 10 above), downloaded with `--profile-parallel`; no copies,
+nothing deleted.
+
+| At once | Photos | Total speed | Per photo |
+|---|---|---|---|
+| 1 | 4 | 17 MB/s | 1.13 s |
+| 2 | 4 | 28 MB/s | 0.84 s |
+| 4 | 4 | 49 MB/s | 0.44 s |
+| 8 | 8 | 45 MB/s | 0.44 s |
+
+Small samples, one evening's network. Total speed grows to about 4 downloads at once, then stays flat.

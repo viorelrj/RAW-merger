@@ -233,3 +233,70 @@ enum ConvertProfile {
         try? lines.joined(separator: "\n").write(to: out.appendingPathComponent("profile-write.txt"), atomically: true, encoding: .utf8)
     }
 }
+
+/// `--profile-parallel` (read-only): does iCloud get faster with several RAW downloads at once? Picks up to 20 random
+/// photos whose RAW is not on this Mac (never the ones in profile-ids.json), downloads them in rounds of 1, 2, 4 and 8
+/// at once, and reports each round's total MB/s. The downloaded files are deleted; nothing in the library changes
+/// except that Photos now has those originals on the Mac. Results: reports/profile-parallel.txt.
+extension ConvertProfile {
+    nonisolated static var parallelRequested: Bool { CommandLine.arguments.contains("--profile-parallel") }
+
+    static func runParallel(outputDir out: URL) async {
+        let work = out.appendingPathComponent("profile-parallel-work")
+        try? FileManager.default.removeItem(at: work)
+        try? FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        let used = Set((try? Data(contentsOf: idsURL(out))).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? [])
+        let rounds = [(1, 4), (2, 4), (4, 4), (8, 8)]          // (at once, photos): 20 photos in all
+        let wanted = rounds.reduce(0) { $0 + $1.1 }
+        let o = PHFetchOptions(); o.includeHiddenAssets = true
+        o.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+        let all = PHAsset.fetchAssets(with: o)
+        var picked: [(String, PHAssetResource)] = []
+        var tried = Set<Int>()
+        let localOnly = PHAssetResourceRequestOptions(); localOnly.isNetworkAccessAllowed = false
+        while picked.count < wanted, tried.count < min(all.count, 20_000) {
+            let i = Int.random(in: 0..<all.count)
+            guard tried.insert(i).inserted else { continue }
+            let a = all.object(at: i)
+            guard !used.contains(a.localIdentifier), PrivatePhotos.isInSharedLibrary(a) == false,
+                  let raw = PHAssetResource.assetResources(for: a).first(where: { ResourceKinds.isImageOriginal($0) && ResourceKinds.isRAW($0) })
+            else { continue }
+            // Only RAWs that are not on the Mac: asking without the network fails for those.
+            let probe = work.appendingPathComponent("probe")
+            try? FileManager.default.removeItem(at: probe)
+            if (try? await PHAssetResourceManager.default().writeData(for: raw, toFile: probe, options: localOnly)) != nil { continue }
+            picked.append((a.localIdentifier, raw))
+        }
+        try? JSONEncoder().encode(picked.map(\.0)).write(to: out.appendingPathComponent("profile-parallel-ids.json"))
+        var lines = ["\(picked.count) RAWs not on the Mac, downloaded in rounds", "at once | photos | MB | seconds | MB/s total | s per photo"]
+        var start = 0
+        for (width, count) in rounds {
+            let batch = Array(picked.dropFirst(start).prefix(count))
+            start += count
+            guard !batch.isEmpty else { break }
+            let mb = batch.reduce(0.0) { $0 + Double(PrivatePhotos.size($1.1) ?? 0) / 1_000_000 }
+            let t = Date()
+            var failed = 0
+            await withTaskGroup(of: Bool.self) { g in
+                var next = 0
+                func add() {
+                    guard next < batch.count else { return }
+                    let (id, raw) = batch[next]; let dst = work.appendingPathComponent("\(start)-\(next)-" + raw.originalFilename); next += 1
+                    g.addTask {
+                        let net = PHAssetResourceRequestOptions(); net.isNetworkAccessAllowed = true
+                        _ = id
+                        return (try? await PHAssetResourceManager.default().writeData(for: raw, toFile: dst, options: net)) != nil
+                    }
+                }
+                for _ in 0..<width { add() }
+                while let ok = await g.next() { if !ok { failed += 1 }; add() }
+            }
+            let s = Date().timeIntervalSince(t)
+            lines.append(String(format: "%d | %d | %.0f | %.1f | %.1f | %.2f", width, batch.count, mb, s, mb / s, s / Double(batch.count))
+                         + (failed > 0 ? " | \(failed) failed" : ""))
+            for f in (try? FileManager.default.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: f) }
+        }
+        try? lines.joined(separator: "\n").write(to: out.appendingPathComponent("profile-parallel.txt"), atomically: true, encoding: .utf8)
+        try? FileManager.default.removeItem(at: work)
+    }
+}
