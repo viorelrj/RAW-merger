@@ -178,9 +178,11 @@ final class RunEngine: ObservableObject {
 
     private func workDir(_ j: RunJournal) -> URL { workRoot.appendingPathComponent(j.id.uuidString) }
 
-    /// How many photos are backed up and rendered ahead of the ones being added to Photos. With `batchSize`, at most
-    /// 8 RAW backups (about 160 MB) are on disk at once: still "a few photos' worth" (0011 item 5a, S4 #1).
-    static let lookahead = 3
+    /// How many photos are downloaded, backed up and rendered at once, ahead of the ones being added to Photos. Four:
+    /// iCloud downloads, the slow step, reach about 40–49 MB/s at 3–4 at once and no more at 6–8 (--profile-parallel,
+    /// 2026-12-27). With `batchSize`, at most 9 RAW backups (about 180 MB) are on disk at once: still "a few photos'
+    /// worth" (0011 item 5a, S4 #1).
+    static let lookahead = 4
     /// How many copies are added to Photos in one change.
     static let batchSize = 5
 
