@@ -5,7 +5,7 @@ import Foundation
 struct RunJournal: Codable, Equatable {
     enum Phase: String, Codable {
         case converting       // backup → copy → first check, photo by photo
-        case checking         // every copy checked again before deleting (S5 #2, 0014)
+        case checking         // every copy checked again before deleting (S5 #2, 0017)
         case deleting         // macOS asks to delete the checked originals (S6 #1)
         case emptying         // waiting for Recently Deleted to be emptied in Photos (S6 #2–3)
         case done

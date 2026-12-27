@@ -1,7 +1,7 @@
 import Foundation
 
 /// Runs one conversion from Convert to Done (0011 item 3): per photo, RAW backup → HEIC → copy in Photos → check →
-/// backup deleted; then every copy checked again (no wait, 0014); then macOS's delete dialog for the checked originals; then
+/// backup deleted; then every copy checked again (no wait, 0017); then macOS's delete dialog for the checked originals; then
 /// waiting for Recently Deleted to be emptied. Every step goes through the journal first, so Resume picks up where a
 /// crash or quit left off without converting anything twice (0008, S4).
 ///
@@ -27,7 +27,7 @@ final class RunEngine: ObservableObject {
     let workRoot: URL
     let nextDay: NextDayStore
     /// 300 in the app; 0 in the self-test.
-    /// Seconds between the last copy and the second check. 0 since 0014 (provisional); kept so the wait can return.
+    /// Seconds between the last copy and the second check. 0 since 0017; kept so the wait can return.
     var checkDelay: TimeInterval = 0
     var emptyPollInterval: TimeInterval = 10
 
@@ -311,7 +311,7 @@ final class RunEngine: ObservableObject {
         }
     }
 
-    /// The check again, after the last copy, so anything that changed during the run is caught (S5 #2, 0014).
+    /// The check again, after the last copy, so anything that changed during the run is caught (S5 #2, 0017).
     private func secondCheck() {
         guard let j = journal else { return }
         for idx in j.items.indices where j.items[idx].step == .checked && !j.items[idx].secondCheckPassed {
