@@ -236,6 +236,21 @@ enum AppSelfTest {
         let size = { (u: URL) in ((try? FileManager.default.attributesOfItem(atPath: u.path)[.size]) as? NSNumber)?.int64Value ?? 0 }
         expect(size(lowQ) > 0 && size(lowQ) < size(out), "quality 60 is smaller than 90")
         quality(raw, tmp)
+        // 0019: the lens goes into EXIF without touching the pixels.
+        let plain = tmp.appendingPathComponent("nolens.HEIC"), fixed = tmp.appendingPathComponent("fixed.HEIC")
+        if let ctx = CGContext(data: nil, width: 64, height: 48, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+            ctx.setFillColor(red: 0.3, green: 0.6, blue: 0.2, alpha: 1); ctx.fill(CGRect(x: 0, y: 0, width: 64, height: 48))
+            if let cg = ctx.makeImage(), (try? Renderer.writeHEIC(cg, metadataFrom: plain, quality: 90, to: plain)) != nil {
+                do {
+                    try Renderer.addLensLossless(plain, lens: "TEST 25/F1.7", to: fixed)
+                    let f = Renderer.lensFields(fixed)
+                    expect(f.exif == "TEST 25/F1.7" && f.tagged, "the lens repair writes EXIF LensModel and keeps the app's tag")
+                    let px = { (u: URL) in CGImageSourceCreateWithURL(u as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }?.dataProvider?.data as Data? }
+                    expect(px(plain) != nil && px(plain) == px(fixed), "the lens repair doesn't change a single pixel")
+                } catch { expect(false, "lens repair rewrite: \(error)") }
+            }
+        }
         if let edit = samples.edit {
             let e = tmp.appendingPathComponent("edit.HEIC")
             do { try Renderer.encodeRenderedEdit(edit, quality: 90, to: e); expect(Renderer.hasTag(e), "an edited photo's copy is a tagged HEIC") }

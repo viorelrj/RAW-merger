@@ -152,6 +152,32 @@ enum Renderer {
         guard CGImageDestinationFinalize(dest) else { throw Failure.cannotWrite }
     }
 
+    /// The lens name into EXIF LensModel without touching the pixels (0019): the file's whole metadata is copied and
+    /// `exifEX:LensModel` added, then the image is copied over as is.
+    static func addLensLossless(_ src: URL, lens: String, to dst: URL) throws {
+        guard let s = CGImageSourceCreateWithURL(src as CFURL, nil), let type = CGImageSourceGetType(s),
+              let old = CGImageSourceCopyMetadataAtIndex(s, 0, nil), let m = CGImageMetadataCreateMutableCopy(old) else { throw Failure.cannotRead }
+        guard CGImageMetadataRegisterNamespaceForPrefix(m, "http://cipa.jp/exif/1.0/" as CFString, "exifEX" as CFString, nil),
+              CGImageMetadataSetValueWithPath(m, nil, "exifEX:LensModel" as CFString, lens as CFString) else { throw Failure.cannotWrite }
+        try? FileManager.default.removeItem(at: dst)
+        guard let d = CGImageDestinationCreateWithURL(dst as CFURL, type, 1, nil) else { throw Failure.cannotWrite }
+        var err: Unmanaged<CFError>?
+        guard CGImageDestinationCopyImageSource(d, s, [kCGImageDestinationMetadata: m, kCGImageDestinationMergeMetadata: false] as CFDictionary, &err) else {
+            throw err?.takeRetainedValue() ?? Failure.cannotWrite
+        }
+    }
+
+    /// EXIF LensModel and the XMP lens name of a file, for the lens repair and its checks.
+    static func lensFields(_ url: URL) -> (exif: String?, xmp: String?, tagged: Bool) {
+        guard let s = CGImageSourceCreateWithURL(url as CFURL, nil) else { return (nil, nil, false) }
+        let p = CGImageSourceCopyPropertiesAtIndex(s, 0, nil) as? [CFString: Any] ?? [:]
+        let exif = (p[kCGImagePropertyExifDictionary] as? [CFString: Any])?[kCGImagePropertyExifLensModel] as? String
+        let m = CGImageSourceCopyMetadataAtIndex(s, 0, nil)
+        let xmp = m.flatMap { CGImageMetadataCopyStringValueWithPath($0, nil, "aux:LensModel" as CFString) as String? }
+        let tag = m.flatMap { CGImageMetadataCopyStringValueWithPath($0, nil, "xmp:CreatorTool" as CFString) as String? }
+        return (exif, xmp, tag == creatorTool)
+    }
+
     /// Reads back the tag, for the check and the self-test.
     static func hasTag(_ url: URL) -> Bool {
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),

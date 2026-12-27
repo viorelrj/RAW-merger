@@ -23,6 +23,7 @@
 		7B259F9255BA129B790A7ADE /* LibraryIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 613B14672B19826562D724EC /* LibraryIndex.swift */; };
 		7E55916B292F8D9F8AC6130E /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55D7F8FE2BE07DDABAA65FC9 /* Renderer.swift */; };
 		8958B5C78DAB427ABEDF9121 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 874B1D809EC37E891930CE09 /* Glass.swift */; };
+		8D9A3B1345DACA22E98ADCB0 /* LensRepair.swift in Sources */ = {isa = PBXBuildFile; fileRef = E32EB40310EBBE3D63855F71 /* LensRepair.swift */; };
 		907372A0DEBB993588D1B86C /* AppSelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B063D28D426EF7870A406682 /* AppSelfTest.swift */; };
 		91C79458764F956A579E9105 /* ShareMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4DB4A9400FA71E2E63B48CB /* ShareMatcher.swift */; };
 		9FCFA4BA423D111964B11FD1 /* Inventory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B99EB278FA5EE237F60522F5 /* Inventory.swift */; };
@@ -105,6 +106,7 @@
 		CCAF3C31C99D7852EF4A12B9 /* PrivatePhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivatePhotos.swift; sourceTree = "<group>"; };
 		D0B770AB7EEC41424841E388 /* TestLab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestLab.swift; sourceTree = "<group>"; };
 		DFD9382C2F51EB919E76FDEC /* LibraryScope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryScope.swift; sourceTree = "<group>"; };
+		E32EB40310EBBE3D63855F71 /* LensRepair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LensRepair.swift; sourceTree = "<group>"; };
 		E3386F1979FA482573D4BB2D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E401C0A9A5C445DFF1AA133E /* NextDayCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextDayCheck.swift; sourceTree = "<group>"; };
 		EF87CFA7AE128DC23DD01935 /* PairBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairBrowser.swift; sourceTree = "<group>"; };
@@ -120,6 +122,7 @@
 				395A3642F3E064D4A3D5E990 /* GalleryView.swift */,
 				874B1D809EC37E891930CE09 /* Glass.swift */,
 				7F829BAE37244C530998E949 /* KeepAlbumSheet.swift */,
+				E32EB40310EBBE3D63855F71 /* LensRepair.swift */,
 				60A8B601903ABC80DBA9C615 /* LensSurvey.swift */,
 				42717615854F3D2528842515 /* RAWMergerApp.swift */,
 				0DC06FA8640BC2748762A6C9 /* RunView.swift */,
@@ -315,6 +318,7 @@
 				EED50421917BC73D6D79F05A /* KeepAlbum.swift in Sources */,
 				4036511E4D92251AF65E2706 /* KeepAlbumSheet.swift in Sources */,
 				CCE00ADEDF63058F94C41C45 /* Lab.swift in Sources */,
+				8D9A3B1345DACA22E98ADCB0 /* LensRepair.swift in Sources */,
 				B0DD7A0B38F8F47105A7DFE8 /* LensSurvey.swift in Sources */,
 				7B259F9255BA129B790A7ADE /* LibraryIndex.swift in Sources */,
 				C1526F42A4FC7181836CFEDF /* LibraryScope.swift in Sources */,

@@ -27,7 +27,8 @@ final class TestLabModel: ObservableObject {
     @Published private(set) var log: [String] = []
 
     let app: AppModel
-    init(app: AppModel) { self.app = app }
+    let lensRepair: LensRepair
+    init(app: AppModel) { self.app = app; lensRepair = LensRepair(store: app.store) }
 
     var engine: RunEngine { app.engine }
     var runIsLab: Bool { engine.journal.map { j in Set(j.items.map(\.originalID)).isSubset(of: Set(items.map(\.id))) } ?? false }
@@ -257,6 +258,7 @@ struct TestLabView: View {
             } else {
                 Text("\(lab.items.count) photos with a RAW in the test album" + (lab.skippedShared > 0 ? "; \(lab.skippedShared) Shared Library photos skipped" : "") + ". Quality \(AppModel.quality).")
             }
+            LensRepairBox(repair: lab.lensRepair)
             GroupBox("Run") {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -320,6 +322,37 @@ struct TestLabView: View {
         case .deleting: return "3 Delete originals"
         case .emptying: return "4 Empty Recently Deleted"
         case .done: return "Done"
+        }
+    }
+}
+
+
+/// Lens repair (0019): find, try 3, then the rest. Every delete is macOS's dialog.
+struct LensRepairBox: View {
+    @ObservedObject var repair: LensRepair
+    var body: some View {
+        GroupBox("Lens repair (0019): copies that show “No lens information”") {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Button("Find copies") { Task { await repair.find() } }.disabled(repair.busy)
+                    Button("Try 3") { Task { await repair.repair(limit: 3) } }.disabled(repair.busy || repair.candidates.isEmpty)
+                    Button("Repair the rest (\(repair.candidates.count))") { Task { await repair.repair(limit: nil) } }
+                        .disabled(repair.busy || repair.candidates.isEmpty || repair.repaired == 0)
+                        .help("After Try 3, once you've checked the lens in Photos")
+                    if !repair.pendingOld.isEmpty {
+                        Button("Delete old copies (\(repair.pendingOld.count))") { Task { await repair.deleteOld() } }.disabled(repair.busy)
+                    }
+                    if repair.busy { ProgressView().controlSize(.small) }
+                }
+                Text(repair.status).foregroundStyle(.secondary).textSelection(.enabled)
+                if !repair.skipped.isEmpty {
+                    DisclosureGroup("Left alone (\(repair.skipped.count))") {
+                        ScrollView { Text(repair.skipped.joined(separator: "\n")).font(.caption).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
+                            .frame(maxHeight: 80)
+                    }
+                }
+            }
+            .padding(4)
         }
     }
 }
