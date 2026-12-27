@@ -142,7 +142,7 @@ path stays available as `.keepCameraJPEG`.
 
 ## Shrinking videos: first look (2026-12-27)
 
-`--video-probe` on one short clip (3840×2160, 30 fps, HEVC 8-bit SDR, 23 Mbit/s, 10.2 s), re-encoded
+`--video-probe` on one short clip (an iPhone clip: 3840×2160, 30 fps, HEVC 8-bit SDR, 23 Mbit/s, 10.2 s), re-encoded
 with HEVC on the hardware encoder, same size and frame rate, audio copied. No 4K 60 fps clip of 10–60 s was picked,
 so the 60 fps numbers are not measured yet.
 
