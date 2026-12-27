@@ -8,7 +8,9 @@ import ImageIO
 /// Results: reports/lens-survey.txt and lens-survey.json.
 @MainActor
 enum LensSurvey {
-    nonisolated static var requested: Bool { CommandLine.arguments.contains("--lens-survey") }
+    nonisolated static var requested: Bool {
+        CommandLine.arguments.contains("--lens-survey") || CommandLine.arguments.contains("--lens-survey-download")
+    }
 
     struct Row: Codable { var copyID: String; var file: String; var camera: String; var lens: String?; var xmpLens: String?; var focal: Double?; var fNumber: Double?; var date: String?; var originalID: String?; var original: String }
 
@@ -28,12 +30,21 @@ enum LensSurvey {
         let presence = PrivatePhotos.presence(of: Array(Set(originalOf.values)))
         var rows: [Row] = []
         var notLocal = 0
+        // --lens-survey-download also downloads copies that are only in iCloud (read-only), while 5 GB stay free.
+        let download = CommandLine.arguments.contains("--lens-survey-download")
         let local = PHAssetResourceRequestOptions(); local.isNetworkAccessAllowed = false
+        let net = PHAssetResourceRequestOptions(); net.isNetworkAccessAllowed = true
+        var downloaded = 0
         for a in copies {
             guard let r = PHAssetResource.assetResources(for: a).first(where: { $0.type == .photo }) else { continue }
             let f = work.appendingPathComponent("c.heic")
             try? FileManager.default.removeItem(at: f)
-            guard (try? await PHAssetResourceManager.default().writeData(for: r, toFile: f, options: local)) != nil else { notLocal += 1; continue }
+            if (try? await PHAssetResourceManager.default().writeData(for: r, toFile: f, options: local)) == nil {
+                guard download, (SpaceEstimate.macFreeBytes() ?? 0) > 5_000_000_000 else { notLocal += 1; continue }
+                try? FileManager.default.removeItem(at: f)
+                guard (try? await PHAssetResourceManager.default().writeData(for: r, toFile: f, options: net)) != nil else { notLocal += 1; continue }
+                downloaded += 1
+            }
             let p = CGImageSourceCreateWithURL(f as CFURL, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] } ?? [:]
             let exif = p[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
             let tiff = p[kCGImagePropertyTIFFDictionary] as? [CFString: Any] ?? [:]
@@ -55,8 +66,9 @@ enum LensSurvey {
         }
         try? FileManager.default.removeItem(at: work)
         let missing = rows.filter { $0.lens == nil }
-        var L = ["\(copies.count) copies in “\(ConvertedAlbum.title)”; read \(rows.count) on this Mac, \(notLocal) only in iCloud (not read)",
+        var L = ["\(copies.count) copies in “\(ConvertedAlbum.title)”; read \(rows.count) (\(downloaded) downloaded from iCloud), \(notLocal) not read",
                  "with a lens model: \(rows.count - missing.count); without: \(missing.count)"]
+        L.append("no lens name anywhere (made before #46): \(missing.filter { $0.xmpLens == nil }.count)")
         L.append("without a lens in EXIF but with it in the file's XMP (made after #46, can be fixed from the copy itself): \(missing.filter { $0.xmpLens != nil }.count)")
         let byCam = Dictionary(grouping: missing, by: \.camera).mapValues(\.count).sorted { $0.value > $1.value }
         L.append("without a lens, by camera: " + byCam.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
