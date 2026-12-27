@@ -15,7 +15,7 @@ other 1,088 are only in iCloud and weren't downloaded, to keep disk space free.
 
 - 714 copies have no lens in EXIF, all Panasonic GX80.
 - 688 of them still carry the lens name in XMP, all "LUMIX G 25/F1.7".
-- 26 have no lens name anywhere. All were taken on 2024-11-24 at 25 mm.
+- 26 have no lens name anywhere. All were taken on one day, at 25 mm.
 - The originals of all 714 are gone (Recently Deleted was emptied), so the copies are the only source.
 
 PhotoKit can't change a photo's file in place. Fixing a copy means making a new photo and deleting the old one.
@@ -30,7 +30,7 @@ PhotoKit can't change a photo's file in place. Fixing a copy means making a new 
    - albums, including the converted album;
    - title, caption and keywords (AppleScript, only when it has some).
 3. **What is never guessed:** copies with no lens name anywhere (the 26) are left as they are. If the owner names the
-   lens for them, for example "LUMIX G 25/F1.7" for the 25 mm photos of 2024-11-24, those get it. Otherwise they stay.
+   lens for them, for example the 25 mm prime for those 25 mm photos, those get it. Otherwise they stay.
 4. **What is skipped:**
    - a copy edited in Photos since it was made, because the edit can't be carried over to a new photo;
    - a copy in the Shared Library or the keep album.
