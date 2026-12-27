@@ -18,8 +18,11 @@ What the space on the Mac depends on:
   until it clears them. If it clears none, 10 GB fills up after about 430 photos, not about 2,900.
 - **Whether Photos clears them in time is not known.** It is meant to when the Mac runs low, but we found no
   documented threshold and haven't measured it. A new copy can only be cleared once it has uploaded to iCloud.
-  One first sign that clearing works: during a run on 2026-12-27, free space was about 12 GB at the start and still
-  about 12 GB after 203 photos. With nothing cleared it would have dropped by about 4.7 GB.
+- **A first measurement is good.** In 25 minutes of a run on 2026-12-27 (649 photos), about 12.6 GB of RAWs were
+  downloaded and 1.4 GB of copies added, yet the space really free stayed at about 12 GB. So the downloads didn't pile
+  up in that window. We haven't seen what happens when far less is free.
+- **macOS reports two numbers.** In that run about 12 GB was really free, and 27.9 GB counting what macOS says it can
+  clear. 0018 uses the second. It is a promise, not room: a write can fail while it still looks large.
 - **Deleting originals frees nothing by itself.** They move to Recently Deleted and keep their space, on the Mac and
   in iCloud, until the owner empties it. No app can do that step.
 
@@ -38,15 +41,21 @@ From the code:
 1. **Convert takes the whole selection.** The bar no longer says what fits. It says about how long the run takes, and
    what it adds to iCloud until Recently Deleted is emptied.
 2. **Oldest first**, as in 0018 item 4.
-3. **Low on space: the run asks to delete what is done.** Below 2 GB free it stops starting photos, finishes the ones
-   in progress and checks all finished copies again. Then it opens macOS's delete dialog for their originals by itself,
+3. **Low on space: the run asks to delete what is done.** Below 2 GB really free it stops starting photos and finishes
+   the ones in progress. macOS then gets up to 5 minutes to clear space by itself, as long as it says it can; at 3 GB
+   really free the run just continues. If that doesn't happen, or there is nothing left to clear, the run checks all
+   finished copies again and opens macOS's delete dialog for their originals by itself,
    and guides emptying Recently Deleted as today. This is one **round**. The app sends a notification when it opens the
    dialog, so an unattended run doesn't sit there unnoticed.
 4. **Then it continues by itself**, without pressing Convert again, once the round's originals have left Recently
-   Deleted and there is 3 GB free. It looks at the free space every 30 seconds. Both numbers are to be confirmed by the
-   measurement in #63.
+   Deleted and 3 GB is really free. It looks every 30 seconds.
+   - **Which number:** 2 GB and 3 GB are always the space really free (`volumeAvailableCapacity`), because only that
+     prevents a full disk. The number that includes what macOS can clear
+     (`volumeAvailableCapacityForImportantUsage`) decides one thing: whether the 5 minutes are worth waiting. Below
+     2 GB there too, the run asks at once.
+   - 2 GB, 3 GB and 5 minutes are to be confirmed by the measurement in #63.
    - Don't Allow in macOS's dialog deletes nothing. The run waits with a Delete N originals button, and continues by
-     itself if there is 3 GB free again.
+     itself if 3 GB is really free again.
    - When no photo is done yet, there is nothing to delete. M6 says how much space is free and offers Storage Settings….
 5. **One confirmation per round, not per run.** A run that never gets low on space has one round, at the end, as today.
 6. **Temporary problems don't skip a photo.** After a full disk, the photo waits for space. After a network or iCloud
@@ -78,8 +87,8 @@ From the code:
 - The copies add to iCloud until Recently Deleted is emptied: about 3.4 GB for 1,000 photos. If iCloud fills up,
   copies stop uploading while the run goes on. Finishing early (item 7) is the way out.
 - The full-disk error is a bug against 0018 and can be fixed before this is built (branch `fix/photos-out-of-space`).
-- A run that gets low on space stops until the owner confirms and empties Recently Deleted, so it can't finish
-  unattended on a nearly full Mac.
+- If macOS keeps clearing downloads as in the first measurement, most runs never get low on space and finish with one
+  confirmation. A run that does stops until the owner confirms and empties Recently Deleted.
 - The next-day check (S7) covers each round.
 - The run needs a new state (a round of deletes, then converting again) in the journal and on M6.
 - S2 #5 and #11, S4 #6 and #12 and S6 #1 change. S4 gains #13 to #16 and S5 gains #4.
