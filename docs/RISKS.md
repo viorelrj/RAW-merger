@@ -10,6 +10,7 @@ Status: **[verified]** tested here, **[docs]** from Apple docs, **[hypothesis]**
 | Pixels | Re-rendered: the copy is Apple's RAW render as HEIC at the chosen quality (0009), or Photos' rendered edit for edited photos | all | The PoC copies were the camera JPEG with only an XMP tag added. HEIC end-to-end test: #1 |
 | EXIF, GPS inside the file | Yes, from the RAW (0009) | all | |
 | Time zone | Partly. If the RAW has no EXIF offset, the copy gets the one that matches the camera's local time and Photos' moment. A zone you changed by hand in Photos is not kept: the copy shows the camera's | unknown | **[verified]** offset on 246 Fujifilm pairs; not run on a real copy |
+| Camera maker notes, HEIC copies | Partly. The fields ImageIO reads (lens, focus, picture settings such as Fujifilm's film simulation) are kept as XMP; the rest of the block is lost, and so is the camera's serial number, on purpose | all | **[verified]** on one Fujifilm RAF |
 | Date, location, favorite, hidden | Yes, copied via PhotoKit | all | **[verified]** date and favorite on 254 copies |
 | Regular albums | Yes, copy is added to every album the original was in | 194 of 3,165 pairs are in at least one album | **[verified]** for the test album; other albums use the same code |
 | Title, caption, keywords | Yes, via Photos AppleScript (no PhotoKit API) | 0 pairs (26 of 40,522 items in the whole library have any) | Code added, not yet run on a real copy |
