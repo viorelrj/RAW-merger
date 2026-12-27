@@ -268,24 +268,50 @@ struct SelectionBar: View {
         let s = bar.summary
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 1) {
-                (Text("\(s.count) selected").bold() + Text(" · frees about \(max(s.freed, 0).bytesText)"))
-                    .font(.system(size: 13))
-                if let reason = bar.blocked {
-                    Text(reason).font(.system(size: 11)).foregroundStyle(.orange)
-                } else {
-                    Text("Needs \(s.iCloudNeeded.bytesText) in iCloud and \(s.macNeeded.bytesText) on this Mac until you’re done")
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
-                }
+                lines(bar, s)
             }
             .fixedSize()
-            Button("Convert") { app.convert() }
-                .prominentAction()
-                .disabled(bar.blocked != nil)
+            if bar.noneFit && bar.blocked == nil {
+                Button("Storage Settings…") { AppModel.openStorageSettings() }.prominentAction()
+            } else {
+                Button(bar.allFit ? "Convert" : "Convert \(bar.fitting.count.countText)") { app.convert() }
+                    .prominentAction()
+                    .disabled(bar.blocked != nil)
+            }
         }
         .padding(.leading, 20)
         .padding(.trailing, 8)
         .padding(.vertical, 8)
         .floatingGlass(Capsule())
+    }
+
+    /// Everything fits: as before. Some fit: how many, what they free, the Mac's free space (0018 item 3). None fit:
+    /// how much is free and needed (item 6).
+    @ViewBuilder private func lines(_ bar: AppModel.Bar, _ s: SpaceEstimate.Summary) -> some View {
+        let free = bar.macFree.map { $0.bytesText } ?? "–"
+        if bar.noneFit {
+            Text("\(bar.selected.countText) selected").bold().font(.system(size: 13))
+            Text(bar.blocked ?? "Needs \(bar.neededForOne.bytesText) free on this Mac; \(free) is free.")
+                .font(.system(size: 11)).foregroundStyle(.orange)
+        } else if bar.allFit {
+            (Text("\(bar.selected.countText) selected").bold() + Text(" · frees about \(max(s.freed, 0).bytesText)"))
+                .font(.system(size: 13))
+            if let reason = bar.blocked {
+                Text(reason).font(.system(size: 11)).foregroundStyle(.orange)
+            } else {
+                Text("Needs \(s.iCloudNeeded.bytesText) in iCloud and \(s.macNeeded.bytesText) on this Mac until you’re done")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+        } else {
+            (Text("\(bar.selected.countText) selected").bold() + Text(" · \(bar.fitting.count.countText) fit now"))
+                .font(.system(size: 13))
+            if let reason = bar.blocked {
+                Text(reason).font(.system(size: 11)).foregroundStyle(.orange)
+            } else {
+                Text("Frees about \(max(s.freed, 0).bytesText). This Mac has \(free) free. The rest stay selected.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 

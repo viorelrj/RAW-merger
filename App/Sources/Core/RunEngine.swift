@@ -32,6 +32,14 @@ final class RunEngine: ObservableObject {
     /// power cut would. Resume must then find that copy instead of making a second one.
     var quitAfterNextCopy = false
 
+    /// The run paused because this Mac is low on space (0018 item 7, S4 #12): under 1 GB free before a photo, an
+    /// out-of-space error, or a journal that couldn't be written. Continue clears it.
+    @Published private(set) var lowSpace = false
+    /// Free space on this Mac; replaced in the self-test.
+    var freeSpace: () -> Int64? = SpaceEstimate.macFreeBytes
+    /// The journal couldn't be written: the run must not go on without it (0008).
+    private var journalFailed = false
+
     private var pauseRequested = false
     private var durations: [TimeInterval] = []
     private var activity: NSObjectProtocol?
@@ -54,7 +62,7 @@ final class RunEngine: ObservableObject {
     func start(_ items: [LibraryItem], quality: Int, stepMode: Bool = false) {
         let kept = store.keptIDs() ?? []
         let items = items.filter { !kept.contains($0.id) }
-        guard journal == nil, !items.isEmpty, items.count <= SpaceEstimate.maxPerRun else { return }
+        guard journal == nil, !items.isEmpty else { return }
         journal = RunJournal(items: items, quality: quality)
         if stepMode { journal?.stepMode = true }
         save()
@@ -67,6 +75,8 @@ final class RunEngine: ObservableObject {
         journal?.deleteDeclined = false
         deleteMessage = nil
         stoppedAt = nil
+        lowSpace = false
+        journalFailed = false
         save()
         drive()
     }
@@ -125,14 +135,22 @@ final class RunEngine: ObservableObject {
                     secondsLeft = Date().timeIntervalSince(started) / Double(max(doneHere, 1)) * Double(left)
                 }
                 for k in 0..<min(window, todo.count) { launch(k) }
+                func outOfSpace() -> Bool {
+                    if lowSpace || journalFailed { return true }
+                    if let free = freeSpace(), free < SpaceEstimate.pauseBelow { lowSpace = true; return true }
+                    return false
+                }
                 for (k, idx) in todo.enumerated() {
                     if pauseRequested { await flush(); await drain(); journal?.paused = true; save(); return }
+                    // Low on space: pause before this photo instead of failing it (0018 item 7).
+                    if outOfSpace() { await drain(); await flush(); lowSpace = true; journal?.paused = true; save(); return }
                     await prepared[idx]?.value
                     if !stepping { launch(k + window) }
                     batch.append(idx)
                     let nextReady = k + 1 < todo.count && ready.contains(todo[k + 1])
                     if batch.count >= batchSize || !nextReady {
                         await flush()
+                        if lowSpace || journalFailed { await drain(); lowSpace = true; journal?.paused = true; save(); return }
                         let left = journal!.items.filter { ![.checked, .failed].contains($0.step) }.count
                         if left > 0, stopForStep(stepText(idx) + " Next: the next photo.") { await drain(); return }
                     }
@@ -249,6 +267,11 @@ final class RunEngine: ObservableObject {
                 }
                 set(idx) { $0.step = .rendered }
             }
+        } catch where Self.isOutOfSpace(error) {
+            // Not this photo's fault: it starts again after Continue (S4 #12).
+            lowSpace = true
+            set(idx) { $0.step = .pending }
+            cleanUp(idx)
         } catch {
             set(idx) { $0.step = .failed; $0.failure = error.localizedDescription }
             cleanUp(idx)
@@ -279,6 +302,7 @@ final class RunEngine: ObservableObject {
                 var id = ids?[n]
                 if id == nil {
                     do { id = try await store.createCopy(of: requests[n].originalID, file: requests[n].file, filename: requests[n].filename) }
+                    catch where Self.isOutOfSpace(error) { lowSpace = true; set(i) { $0.step = .rendered }; continue }
                     catch { set(i) { $0.step = .failed; $0.failure = error.localizedDescription }; cleanUp(i); continue }
                 }
                 let bytes = ((try? FileManager.default.attributesOfItem(atPath: requests[n].file.path)[.size]) as? NSNumber)?.int64Value
@@ -466,7 +490,22 @@ final class RunEngine: ObservableObject {
 
     private func save() {
         guard let j = journal else { return }
-        do { try journals.save(j) } catch { NSLog("RAW Merger: journal not saved: \(error)") }
+        do { try journals.save(j) } catch {
+            // On a full disk the run must not go on without its journal (0008): pause at the next photo.
+            NSLog("RAW Merger: journal not saved: \(error)")
+            journalFailed = true
+        }
+    }
+
+    /// A full disk, however the error says it: Cocoa's out-of-space error, or POSIX ENOSPC underneath.
+    nonisolated static func isOutOfSpace(_ error: Error) -> Bool {
+        var e: NSError? = error as NSError
+        while let n = e {
+            if n.domain == NSCocoaErrorDomain && n.code == NSFileWriteOutOfSpaceError { return true }
+            if n.domain == NSPOSIXErrorDomain && n.code == Int(ENOSPC) { return true }
+            e = n.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return false
     }
 
     /// For the screenshot mode: shows a run in a given state without driving it.

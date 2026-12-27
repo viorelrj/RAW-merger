@@ -1,6 +1,6 @@
 # S4. Convert, and recover if it stops
 
-- **Requirement:** Accepted (0011) · **Build:** Partly (#10 not built yet, #22; #12 not built yet, #51)
+- **Requirement:** Accepted (0011) · **Build:** Partly (#10 not built yet, #22)
 - **Rests on:** 0003, 0004, 0008, 0009, 0011, 0012, 0015, 0018
 - **Screens:** M6 Progress, M3 banner
 
