@@ -4,6 +4,9 @@ Design critique (`design:design-critique`) of the PRD draft: `docs/ux-flows.md`,
 `docs/requirements/S1–S8`. Stage: early flows, no visuals, so this is about usability and structure, not looks.
 Findings feed the grilling session; what is agreed becomes decisions and criteria in PR #12.
 
+> Historical: this reviews the pre-0011 flow (Library, Review, Batches, a 5-minute check). The current flow is in
+> `screens.md` and the requirements.
+
 ## Overall impression
 
 The safety model is right and easy to explain: pick, convert, check, then delete yourself. The biggest risk is not

@@ -1,8 +1,8 @@
 import Foundation
 import Photos
 
-/// The keep album (glossary): an album named "RAW" that the owner makes and fills. Photos in it keep their RAW: they
-/// are not shown, converted or deleted.
+/// The keep album (glossary): an album named "RAW" that the owner makes and fills. Photos in it keep their RAW: the
+/// gallery shows them greyed out, and they are never selected, converted or deleted (0015).
 enum KeepAlbum {
     static let title = "RAW"
 

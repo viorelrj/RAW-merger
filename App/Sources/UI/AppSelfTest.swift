@@ -267,6 +267,9 @@ enum AppSelfTest {
             store.photos[copyA]?.favorite = false
             expect(store.check(copyID: copyA, against: "a").contains("Different favourite"), "the check catches a lost favourite")
             store.photos[copyA]?.favorite = true
+            store.photos[copyA]?.hidden = true
+            expect(store.check(copyID: copyA, against: "a").contains("Different hidden flag"), "the check catches a changed hidden flag (0016)")
+            store.photos[copyA]?.hidden = false
         }
         expect(store.scriptCopies.count == 1, "title, caption and keywords copied only where there are some")
         let backups = (try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("Backup/\(j!.id.uuidString)").path)) ?? []
