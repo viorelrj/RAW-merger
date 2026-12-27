@@ -60,7 +60,7 @@ Open questions the test answers:
 On the owner's Mac the library keeps only small versions locally, so every RAW is downloaded from iCloud before it can
 be rendered: about 1.4 s per 20 MB RAW (about 15 MB/s), more than twice the render (0.58 s, or 0.25 s with three at
 once). Saving the copy (0.14–0.22 s) and the check (0.01 s) are small. The download is the bottleneck. Several downloads at once
-go faster in total: about 40–49 MB/s at 3–4 at once (about 0.5 s per photo), the same at 6 and slower at 8 (50-photo test). The app downloads 4 at once. See [TEST-LOG.md](TEST-LOG.md). **[verified]**
+go faster in total: about 40–49 MB/s at 3–4 at once (about 0.5 s per photo), the same at 6 and slower at 8 (50-photo test); 16 and 50 at once reach only 46–47 MB/s, so the connection is the limit. The app downloads 4 at once. See [TEST-LOG.md](TEST-LOG.md). **[verified]**
 
 ## Sources
 
