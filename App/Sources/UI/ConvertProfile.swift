@@ -241,6 +241,7 @@ enum ConvertProfile {
 extension ConvertProfile {
     nonisolated static var parallelRequested: Bool {
         CommandLine.arguments.contains("--profile-parallel") || CommandLine.arguments.contains("--profile-parallel-50")
+            || CommandLine.arguments.contains("--profile-parallel-rounds")
     }
 
     static func runParallel(outputDir out: URL) async {
@@ -251,10 +252,18 @@ extension ConvertProfile {
             (try? Data(contentsOf: out.appendingPathComponent(name))).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? []
         }
         // Never a photo an earlier profile used: those RAWs are on the Mac now.
-        let used = Set(ids("profile-ids.json") + ids("profile-parallel-ids.json") + ids("profile-parallel-2-ids.json"))
+        let used = Set(ids("profile-ids.json") + ids("profile-parallel-ids.json") + ids("profile-parallel-2-ids.json") + ids("profile-parallel-3-ids.json"))
         let big = CommandLine.arguments.contains("--profile-parallel-50")
+        // --profile-parallel-rounds 4x12,16x32,50x50: custom rounds (at once x photos), written as profile-parallel-3.
+        var custom: [(Int, Int)] = []
+        if let i = CommandLine.arguments.firstIndex(of: "--profile-parallel-rounds"), i + 1 < CommandLine.arguments.count {
+            custom = CommandLine.arguments[i + 1].split(separator: ",").compactMap { r in
+                let p = r.split(separator: "x").compactMap { Int($0) }; return p.count == 2 ? (p[0], p[1]) : nil
+            }
+        }
         // (at once, photos). The first test used 20 photos; the larger one 50, with 6+ photos per round.
-        let rounds = big ? [(1, 6), (2, 6), (3, 6), (4, 8), (6, 12), (8, 12)] : [(1, 4), (2, 4), (4, 4), (8, 8)]
+        let rounds = !custom.isEmpty ? custom : big ? [(1, 6), (2, 6), (3, 6), (4, 8), (6, 12), (8, 12)] : [(1, 4), (2, 4), (4, 4), (8, 8)]
+        let tag = !custom.isEmpty ? "profile-parallel-3" : big ? "profile-parallel-50" : "profile-parallel"
         let wanted = rounds.reduce(0) { $0 + $1.1 }
         let o = PHFetchOptions(); o.includeHiddenAssets = true
         o.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
@@ -275,7 +284,7 @@ extension ConvertProfile {
             if (try? await PHAssetResourceManager.default().writeData(for: raw, toFile: probe, options: localOnly)) != nil { continue }
             picked.append((a.localIdentifier, raw))
         }
-        try? JSONEncoder().encode(picked.map(\.0)).write(to: out.appendingPathComponent(big ? "profile-parallel-2-ids.json" : "profile-parallel-ids.json"))
+        try? JSONEncoder().encode(picked.map(\.0)).write(to: out.appendingPathComponent(!custom.isEmpty ? "profile-parallel-3-ids.json" : big ? "profile-parallel-2-ids.json" : "profile-parallel-ids.json"))
         var lines = ["\(picked.count) RAWs not on the Mac, downloaded in rounds", "at once | photos | MB | seconds | MB/s total | s per photo"]
         var start = 0
         for (width, count) in rounds {
@@ -303,8 +312,11 @@ extension ConvertProfile {
             lines.append(String(format: "%d | %d | %.0f | %.1f | %.1f | %.2f", width, batch.count, mb, s, mb / s, s / Double(batch.count))
                          + (failed > 0 ? " | \(failed) failed" : ""))
             for f in (try? FileManager.default.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: f) }
+            try? lines.joined(separator: "\n").write(to: out.appendingPathComponent(tag + ".txt"), atomically: true, encoding: .utf8)
+            // iCloud refusing or failing downloads: don't push harder.
+            if failed * 5 > batch.count { lines.append("stopped: more than 1 in 5 downloads failed at \(width) at once"); break }
         }
-        try? lines.joined(separator: "\n").write(to: out.appendingPathComponent(big ? "profile-parallel-50.txt" : "profile-parallel.txt"), atomically: true, encoding: .utf8)
+        try? lines.joined(separator: "\n").write(to: out.appendingPathComponent(tag + ".txt"), atomically: true, encoding: .utf8)
         try? FileManager.default.removeItem(at: work)
     }
 }

@@ -77,3 +77,15 @@ Small samples, one evening's network. Total speed grows to about 4 downloads at 
 | 8 | 12 | 35 MB/s | 0.59 s |
 
 The gain levels off at 3–4 at once; 6 is within noise of 4, and 8 is slower. The app downloads 4 at once.
+
+### Up to 50 downloads at once, 2026-12-27
+
+94 more random RAWs not on the Mac (1.9 GB), `--profile-parallel-rounds 4x12,16x32,50x50`, downloads only, no failures.
+
+| At once | Photos | Total speed | Per photo |
+|---|---|---|---|
+| 4 | 12 | 39 MB/s | 0.50 s |
+| 16 | 32 | 47 MB/s | 0.42 s |
+| 50 | 50 | 46 MB/s | 0.45 s |
+
+Past 4 at once, more downloads add about 15–20% at most: the connection (about 45 MB/s here) is the limit.
