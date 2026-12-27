@@ -139,3 +139,22 @@ path stays available as `.keepCameraJPEG`.
 - Dry run on the 7 samples (`--conversion-dryrun`, read-only): all rendered at full size, 0.6-5.3 MB each
   (Panasonic RW2: 2.4-4.0 MB vs 19.5 MB RAW and 6.7 MB camera JPEG), date, camera and GPS present.
 - Edited photos are still skipped: Apple's RAW render ignores Photos edits.
+
+## Shrinking videos: first look (2026-12-27)
+
+`--video-probe` on one short clip (IMG_2017.MOV: 3840×2160, 30 fps, HEVC 8-bit SDR, 23 Mbit/s, 10.2 s), re-encoded
+with HEVC on the hardware encoder, same size and frame rate, audio copied. No 4K 60 fps clip of 10–60 s was picked,
+so the 60 fps numbers are not measured yet.
+
+| Encode | Size vs source | Encode time vs clip | PSNR | SSIM |
+|---|---|---|---|---|
+| 50 Mbit/s | 214% | 0.65× | 45.5 dB | 0.984 |
+| 35 Mbit/s | 149% | 0.59× | 42.9 dB | 0.974 |
+| 20 Mbit/s | 86% | 0.59× | 38.5 dB | 0.945 |
+
+Frame count, duration, date, place, camera tags, colour tags and audio all matched the source. Exporting the clip
+made Photos keep its own local copy (iCloud only before, on the Mac after), so a big video needs its size twice on
+the Mac while it is converted (Photos' copy plus the exported file), plus the new file. **[verified]**
+
+The largest video (IMG_0606.MOV): 31.3 GB, 2160×3840, 37.7 min, about 110 Mbit/s, QuickTime, not edited, not slow
+motion, not in the Shared Library, iCloud only. Codec, frame rate and HDR need the file. **[verified]**
