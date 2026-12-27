@@ -14,15 +14,15 @@ only waiting.
 
 What the space on the Mac depends on:
 
-- **0018 counted only the copies**, about 3.4 MB each. Photos also keeps every RAW it downloads, about 20 MB each,
+- **0018 counted only the copies**, estimated at about 3.4 MB each (2.5 MB in the run below). Photos also keeps every RAW it downloads, about 20 MB each,
   until it clears them. If it clears none, 10 GB fills up after about 430 photos, not about 2,900.
 - **Whether Photos clears them in time is not known.** It is meant to when the Mac runs low, but we found no
   documented threshold and haven't measured it on a nearly full Mac. A new copy can only be cleared once it has uploaded to iCloud.
-- **A first measurement is good.** In 25 minutes of a run on 2026-12-27 (649 photos), about 12.6 GB of RAWs were
-  downloaded and 1.4 GB of copies added, yet the space really free stayed at about 12 GB. So the downloads didn't pile
-  up in that window. We haven't seen what happens when far less is free.
-- **macOS reports two numbers.** In that run about 12 GB was really free, and 27.9 GB counting what macOS says it can
-  clear. 0018 uses the second. It is a promise, not room: a write can fail while it still looks large.
+- **A first measurement is good.** In a whole run on 2026-12-27 (2,261 photos, none skipped), 44.3 GB of RAWs were
+  downloaded and 5.7 GB of copies added, yet the space really free stayed between 11.9 and 16 GB. So the downloads
+  didn't pile up. We haven't seen what happens when far less is free.
+- **macOS reports two numbers.** When 11.9 GB was really free, it reported 25.6 GB counting what it says it can clear.
+  Over the run that second number fell from 27.9 to 23.2 GB, about as much as the copies added. 0018 uses the second. It is a promise, not room: a write can fail while it still looks large.
 - **Deleting originals frees nothing by itself.** They move to Recently Deleted and keep their space, on the Mac and
   in iCloud, until the owner empties it. No app can do that step.
 
@@ -38,7 +38,8 @@ From the code:
 
 ## Decision
 
-1. **Convert takes the whole selection.** The bar no longer says what fits. It says about how long the run takes, and
+1. **Convert takes the whole selection.** The bar no longer says what fits. It says about how long the run takes
+   (that run did about 28 photos a minute), and
    what it adds to iCloud until Recently Deleted is emptied.
 2. **Oldest first**, as in 0018 item 4.
 3. **Low on space: the run asks to delete what is done.** Below 2 GB really free it stops starting photos and finishes
