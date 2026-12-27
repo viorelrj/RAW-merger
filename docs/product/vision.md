@@ -17,7 +17,7 @@ plus 7,188 RAW-only photos (150 GB).
 ## What RAW Merger is
 
 A personal Mac app that, for photos you pick, replaces the RAW+JPEG pair (or a RAW-only photo) with one HEIC photo
-rendered by Apple's own RAW engine, keeps its metadata and albums, checks the result, and then lets you remove the
+rendered by Apple's own RAW engine, keeps its metadata and albums, checks the result, and then lets you delete the
 originals to actually free the space.
 
 ## Who it's for
@@ -38,7 +38,8 @@ about older ones. Uses a Mac with Photos and iCloud Photos turned on, and an iCl
 ## In scope
 
 - RAW+JPEG pairs and RAW-only photos in the system Photos library with iCloud Photos.
-- Scanning, browsing, picking, converting, checking, guided removal, history, a next-day re-check.
+- Browsing and picking in one gallery (or from Photos' Share menu), converting, checking, deleting the originals,
+  guided emptying of Recently Deleted, and a next-day re-check. One run at a time, no history ([0011](../decisions/0011-gallery-first-one-run.md)).
 
 ## Out of scope (for now)
 
@@ -52,4 +53,4 @@ about older ones. Uses a Mac with Photos and iCloud Photos turned on, and an iCl
 
 ## Open questions that may change this page
 
-- Edited photos: convert with the edit baked in, or never? (decision 0007, Proposed)
+- None right now. Edited photos, once open here, are converted with the edit baked in ([0011](../decisions/0011-gallery-first-one-run.md) item 2a).

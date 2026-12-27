@@ -21,15 +21,15 @@ flowchart LR
   M3 -->|banner: Resume| M6
   M3 -->|banner: Undo, macOS confirms| M3
   M3 -.->|app menu, ⌘,| M12[M12 Settings]
-  M3 -.->|no keep album: sheet, 0015 Proposed| M3
+  M3 -.->|no keep album, or empty at Convert: sheet, 0015| M3
 ```
 
 ## Screens
 
 | ID | Screen | Reached from | States | Actions → goes to | Status |
 |---|---|---|---|---|---|
-| M3 | Gallery | Launch; Done on M6; Photos ▸ Share ▸ RAW Merger (0013) | No toolbar. No Photos access (one line + Allow access) / first scan: photos appear as they're found, newest first, with a small floating “Finding more photos with a RAW… N%” line / grid by month / selection with floating bar (count, space freed, space needed in iCloud and on the Mac) / over 500 / can't start (one-line reason) / banner: "Selected N of M photos from Photos" (0013) / banner: last run didn't finish / banner: next-day check found a problem | Select (click, shift-click, month, arrows + shift + space) · Convert → M6 · Resume → M6 · Undo… → macOS confirm · next-day banner: Delete N again → macOS confirm, OK | Built (S2, S4, S7, S8) |
-| M6 | Progress | Convert; Resume | Steps Convert → Check → Delete originals → Empty Recently Deleted → Done; only the current step is expanded. Converting (N of M, Pause, Cancel…) / checking (Cancel…) / cancelling (macOS asks to delete N copies; then back to M3 with a notice) / macOS asks to delete N originals (cancelled: Delete N originals) / waiting for Recently Deleted (Open Photos, I've deleted them) / done (space freed) | Pause / Continue · Cancel… → macOS confirm → M3 (Planned, 0012) · macOS delete dialog (automatic after Check) · Delete N originals (after Don't Allow) · Open Photos · I've deleted them · Done → M3 | Built (S4, S5, S6) |
+| M3 | Gallery | Launch; Done on M6; Photos ▸ Share ▸ RAW Merger (0013) | No toolbar. No Photos access (one line + Allow access) / first scan: photos appear as they're found, newest first, with a small floating “Finding more photos with a RAW… N%” line / grid by month; photos in the keep album greyed out with “Kept” (0015) / keep album sheet (0015): first launch without the album (Create album “RAW” or Not now), once it exists (how to fill it, Open Photos, Done), at Convert while it's missing or empty (Convert without keeping any) / selection with floating bar (count, space freed, space needed in iCloud and on the Mac) / over 500 / can't start (one-line reason: Mac disk, a run that didn't finish, Shared Library unknown) / banner: "Selected N of M photos from Photos" (0013) / banner: last run didn't finish / banner: next-day check found a problem | Select (click, shift-click, month, arrows + shift + space) · Convert → M6 · Resume → M6 · Undo… → macOS confirm · next-day banner: Delete N again → macOS confirm, OK | Built (S2, S4, S7 partly #36, S8, S10); fetch while selecting Planned (0012, #22) |
+| M6 | Progress | Convert; Resume | Steps Convert → Check → Delete originals → Empty Recently Deleted → Done; only the current step is expanded. Converting (N of M, time left, Pause; paused: Continue) / checking / Planned (0012, #22): Cancel… while converting, checking or before the delete dialog is confirmed, then cancelling (macOS asks to delete N copies; then back to M3 with a notice) / macOS asks to delete N originals (cancelled: Delete N originals) / waiting for Recently Deleted (Open Photos, I've deleted them) / done (space freed) | Pause / Continue · Cancel… → macOS confirm → M3 (Planned, 0012) · macOS delete dialog (automatic after Check) · Delete N originals (after Don't Allow) · Open Photos · I've deleted them · Done → M3 | Built (S4, S5, S6); Cancel… Planned (0012, #22) |
 | M12 | Settings | App menu, ⌘, (own window) | Quality: levels 60/75/90/100 as crops of one spot beside the original, with size and share of the RAW; loading; can't render a sample | Choose quality · drag a crop to move the spot · Use another photo (next recent pair) | Built (S9) |
 | M1, M2, M4, M5, M7–M11 | — | Dropped or folded into M3/M6 by 0011 | | | — |
 
@@ -39,7 +39,7 @@ flowchart LR
   system appearance; screenshots of the built screens are in the build PR.
 - M6 has no list of skipped photos and why; the journal holds the reasons. Copies that fail their check stay in the
   library (in the converted album) until Undo or by hand. Issues #14 and #15.
-- Planned (0015, Proposed): M3 gets a keep album sheet (make the album / fill it / convert without keeping any) and greyed-out kept photos.
+- Planned (0012, #22): Cancel… on M6 and fetching selected RAWs while selecting on M3. Not built yet.
 - The PoC tabs open with the `--poc` launch argument, or in the Test lab (development only).
 
 ## Development tools (not part of the map)
