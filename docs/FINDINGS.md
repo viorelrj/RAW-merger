@@ -142,7 +142,7 @@ path stays available as `.keepCameraJPEG`.
 
 ## Shrinking videos: first look (2026-12-27)
 
-`--video-probe` on one short clip (IMG_2017.MOV: 3840×2160, 30 fps, HEVC 8-bit SDR, 23 Mbit/s, 10.2 s), re-encoded
+`--video-probe` on one short clip (an iPhone clip: 3840×2160, 30 fps, HEVC 8-bit SDR, 23 Mbit/s, 10.2 s), re-encoded
 with HEVC on the hardware encoder, same size and frame rate, audio copied. No 4K 60 fps clip of 10–60 s was picked,
 so the 60 fps numbers are not measured yet.
 
@@ -156,5 +156,5 @@ Frame count, duration, date, place, camera tags, colour tags and audio all match
 made Photos keep its own local copy (iCloud only before, on the Mac after), so a big video needs its size twice on
 the Mac while it is converted (Photos' copy plus the exported file), plus the new file. **[verified]**
 
-The largest video (IMG_0606.MOV): 31.3 GB, 2160×3840, 37.7 min, about 110 Mbit/s, QuickTime, not edited, not slow
+The largest video in the library: 31.3 GB, 2160×3840, 37.7 min, about 110 Mbit/s, QuickTime, not edited, not slow
 motion, not in the Shared Library, iCloud only. Codec, frame rate and HDR need the file. **[verified]**
