@@ -1,6 +1,6 @@
 # 0019. Repair copies that are missing their lens
 
-- **Status:** Proposed · 2026-12-27
+- **Status:** Accepted · 2026-12-27 (merging the PR that adds this file accepts it)
 - **Area:** photos, safety
 - **Supersedes:** —
 

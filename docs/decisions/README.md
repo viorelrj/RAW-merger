@@ -24,7 +24,7 @@ superseded. See [0001](0001-decisions-live-in-the-repo.md).
 | [0016](0016-check-place-and-hidden.md) | The check also compares a copy's place and hidden flag | Accepted | safety, photos |
 | [0017](0017-one-confirmation-per-run-no-wait.md) | One confirmation per run, and no wait before deleting | Accepted | product, safety |
 | [0018](0018-a-run-is-as-big-as-the-mac-has-room-for.md) | A run is as big as this Mac has room for | Accepted | product, design, safety |
-| [0019](0019-repair-copies-missing-their-lens.md) | Repair copies that are missing their lens | Proposed | photos, safety |
+| [0019](0019-repair-copies-missing-their-lens.md) | Repair copies that are missing their lens | Accepted | photos, safety |
 
 Backfilled 2026-11-29 from the proof of concept (`docs/FINDINGS.md`, `docs/TEST-LOG.md`). 0002 to 0005 record what
 the owner already decided during the PoC; 0006 and 0007 are proposals for the PRD review.
