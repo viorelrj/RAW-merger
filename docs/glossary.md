@@ -28,6 +28,7 @@ differs, it's listed. Add a word here before using it in a decision.
 | **Fetch** | Ask Photos to download a selected photo's original from iCloud before converting, in Photos' own storage (0012) | prefetch |
 | **Share** | Photos ▸ Share ▸ RAW Merger: sends the photos selected in Photos to the gallery's selection (0013) | Share extension, `rawmerger://share` |
 | **Run** | One conversion from Convert to Done: its photos, its quality and how far it got. One at a time (0011) | `RunJournal`, `RunEngine` |
+| **Fits** | A selected photo fits when this Mac has room for its copy and those of the older selected photos, with 2 GB left free (0018). Photos that don't fit stay selected | Not about iCloud space, which an app can't read |
 | **Journal** | The app's record, on disk, of each photo in a run and how far it got | `RunJournal`, `run-journal.json`; `lab-log.json` in the PoC |
 | **Next-day check** | Checking a batch again a day later, to be sure no RAW came back | |
 | **Keep RAW** | Your mark on a photo so it's never converted or deleted. The mark is being in the **keep album** (0015) | |

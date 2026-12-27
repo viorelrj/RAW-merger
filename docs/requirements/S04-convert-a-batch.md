@@ -1,7 +1,7 @@
 # S4. Convert, and recover if it stops
 
-- **Requirement:** Accepted (0011) · **Build:** Partly (#10 not built yet, #22)
-- **Rests on:** 0003, 0004, 0008, 0009, 0011, 0012, 0015
+- **Requirement:** Accepted (0011) · **Build:** Partly (#10 not built yet, #22; #12 not built yet, #51)
+- **Rests on:** 0003, 0004, 0008, 0009, 0011, 0012, 0015, 0018
 - **Screens:** M6 Progress, M3 banner
 
 **When** I press Convert, **I want** the copies made safely even if the Mac shuts down, **so that** nothing is lost.
@@ -21,3 +21,4 @@
 9. Resume continues from the journal without converting anything twice. Undo deletes the copies the run made (macOS confirms; they go to Recently Deleted, and the banner says how many) and leaves the originals as they were; after originals were deleted, Undo first asks the owner to recover them in Photos.
 10. While converting, checking, or before macOS's delete dialog was confirmed, M6 offers Cancel… next to Pause. It stops the run, deletes the copies made so far (macOS confirms; M6 says how many are now in Recently Deleted), leaves the originals as they were, and deletes the run's backups and journal. Cancelling macOS's dialog leaves the run paused with nothing deleted. Not offered once originals were deleted (0012).
 11. A run never includes a photo in the keep album, and skips one that joins before its copy is made.
+12. When this Mac has less than 1 GB free before the next photo, the run pauses, M6 says it is low on space, and Continue resumes it. No photo is marked as skipped for lack of space (0018).
