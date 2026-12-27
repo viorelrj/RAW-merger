@@ -40,8 +40,9 @@ The pull request is the gate. Follow these steps, in this order:
 1. **Restate it** in the glossary's words, and name the story (S…) and decisions it touches.
 2. **Check for conflicts** against the vision, every Accepted and Provisional decision in its area, the requirements,
    and `docs/screens.md`. List each conflict plainly, with the file.
-3. **Grill it.** Interview the owner one question at a time (use the `grilling` skill) until the open points are
-   settled: what happens at the edges, with a huge library, offline, mid-batch, with Shared Library or edited photos.
+3. **Grill it.** Interview the owner with the `grilling` skill, but ask one question at a time instead of the skill's
+   rounds, until the open points are settled: what happens at the edges, with a huge library, offline, mid-batch, with
+   Shared Library or edited photos.
 4. **Suggest improvements** from product, design, safety and performance angles (use `design:design-critique` for
    flows and screens), and say which you'd pick and why. The owner decides.
 5. **Write it down** on a branch: a new decision from `docs/decisions/0000-template.md` with status **Proposed** (its
@@ -94,7 +95,8 @@ differs from the docs or glossary. Open issues for what isn't fixed on the spot.
 ## When work is done
 
 Reference the issue in the commit message (`Closes #5` when it finishes it, `Refs #5` otherwise) and the decision it
-carries out (`Implements 0005`). Work goes through a pull request, not straight to `main`.
+carries out (`Implements 0005`). Work goes through a pull request, not straight to `main`. Every PR body uses
+`.github/pull_request_template.md`, in place of the `pr` skill's template.
 
 ## Building and testing
 
@@ -114,6 +116,7 @@ carries out (`Implements 0005`). Work goes through a pull request, not straight 
   manual scenarios the owner runs on the test album (step by step, power cut, Undo, next-day check).
 - Headless, read-only PoC checks: `--scan`, `--lab-status`, `--lab-verify`,
   `--p2-meta-scan`, `--p2-library-scope`, `--render-samples`, `--render-selftest`, `--conversion-dryrun`.
-  Each writes `reports/p2-done.txt` when finished where noted in `RAWMergerApp.swift`.
+  All except `--scan` and `--lab-status` write `reports/p2-done.txt` when finished. The arguments are defined in
+  `App/Sources/PoC/PoCRoot.swift`.
 - Never use `screencapture` or System Events scripting to check the UI: they trigger Screen Recording and
   Accessibility prompts. Verify UI logic with a headless self-test instead.

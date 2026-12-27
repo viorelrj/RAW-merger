@@ -1,6 +1,6 @@
 # 0008. Batches survive a power cut: RAW backup on by default, resume or roll back
 
-- **Status:** Accepted · 2026-11-30 (PR #12)
+- **Status:** Accepted · 2026-11-30 (PR #12). Item 1 (the backup folder) superseded by 0011 item 5a
 - **Area:** safety
 
 ## Context

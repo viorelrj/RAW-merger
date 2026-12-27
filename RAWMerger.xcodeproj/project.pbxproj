@@ -11,6 +11,7 @@
 		1AA7CC14A62FB51F342DB799 /* SharePayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E3BE6BEC8D9AE6345F6A0E /* SharePayload.swift */; };
 		22A89E6775B1C1DBA1849F66 /* Selection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F84745A1FD7B91550C85540 /* Selection.swift */; };
 		297B807E88EA0FB7EE8EEA60 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B993204E383CFB16B9C7B5 /* AppModel.swift */; };
+		2CABECF56101723EC8E34C26 /* ConvertProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F1F1AB49478302FF98CE04A /* ConvertProfile.swift */; };
 		4036511E4D92251AF65E2706 /* KeepAlbumSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F829BAE37244C530998E949 /* KeepAlbumSheet.swift */; };
 		5305D1F1314AFC8E78C00ECD /* TestLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B770AB7EEC41424841E388 /* TestLab.swift */; };
 		54E0D68FC65040D2AE04212F /* RAWMergerShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C9D3545EAA6CAB5A512F4801 /* RAWMergerShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -87,6 +88,7 @@
 		7F829BAE37244C530998E949 /* KeepAlbumSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAlbumSheet.swift; sourceTree = "<group>"; };
 		7F84745A1FD7B91550C85540 /* Selection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Selection.swift; sourceTree = "<group>"; };
 		874B1D809EC37E891930CE09 /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
+		9F1F1AB49478302FF98CE04A /* ConvertProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertProfile.swift; sourceTree = "<group>"; };
 		A394203C5F126E2256DD2675 /* Phase2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase2.swift; sourceTree = "<group>"; };
 		B063D28D426EF7870A406682 /* AppSelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSelfTest.swift; sourceTree = "<group>"; };
 		B4DB4A9400FA71E2E63B48CB /* ShareMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareMatcher.swift; sourceTree = "<group>"; };
@@ -109,6 +111,7 @@
 			isa = PBXGroup;
 			children = (
 				B063D28D426EF7870A406682 /* AppSelfTest.swift */,
+				9F1F1AB49478302FF98CE04A /* ConvertProfile.swift */,
 				78A47D0253485D02234AC3C8 /* FakePhotoStore.swift */,
 				395A3642F3E064D4A3D5E990 /* GalleryView.swift */,
 				874B1D809EC37E891930CE09 /* Glass.swift */,
@@ -297,6 +300,7 @@
 			files = (
 				297B807E88EA0FB7EE8EEA60 /* AppModel.swift in Sources */,
 				907372A0DEBB993588D1B86C /* AppSelfTest.swift in Sources */,
+				2CABECF56101723EC8E34C26 /* ConvertProfile.swift in Sources */,
 				CB3DD7EE200BBBCCF16F6FDC /* FakePhotoStore.swift in Sources */,
 				0E00EEFCD8621A28EF36A114 /* GalleryView.swift in Sources */,
 				8958B5C78DAB427ABEDF9121 /* Glass.swift in Sources */,
