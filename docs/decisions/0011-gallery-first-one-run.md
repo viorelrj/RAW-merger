@@ -1,6 +1,6 @@
 # 0011. Gallery first, one run at a time, nothing on screen that isn't needed
 
-- **Status:** Accepted · 2026-11-30 (PR #13)
+- **Status:** Accepted · 2026-11-30 (PR #13). The 500-photo limit in item 2 replaced by 0018, which also changes item 8
 - **Area:** product, design
 - **Supersedes:** 0010, 0007
 
