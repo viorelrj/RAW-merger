@@ -17,7 +17,7 @@ What the space on the Mac depends on:
 - **0018 counted only the copies**, about 3.4 MB each. Photos also keeps every RAW it downloads, about 20 MB each,
   until it clears them. If it clears none, 10 GB fills up after about 430 photos, not about 2,900.
 - **Whether Photos clears them in time is not known.** It is meant to when the Mac runs low, but we found no
-  documented threshold and haven't measured it. A new copy can only be cleared once it has uploaded to iCloud.
+  documented threshold and haven't measured it on a nearly full Mac. A new copy can only be cleared once it has uploaded to iCloud.
 - **A first measurement is good.** In 25 minutes of a run on 2026-12-27 (649 photos), about 12.6 GB of RAWs were
   downloaded and 1.4 GB of copies added, yet the space really free stayed at about 12 GB. So the downloads didn't pile
   up in that window. We haven't seen what happens when far less is free.
