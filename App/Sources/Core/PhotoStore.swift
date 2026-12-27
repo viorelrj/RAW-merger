@@ -1,5 +1,6 @@
 import Foundation
 import Photos
+import CoreLocation
 import AppKit
 import UniformTypeIdentifiers
 
@@ -191,6 +192,12 @@ final class PhotoKitStore: PhotoStore {
         if let a = copy.creationDate, let b = original.creationDate, abs(a.timeIntervalSince(b)) > 1 { problems.append("Different date") }
         if (copy.creationDate == nil) != (original.creationDate == nil) { problems.append("Different date") }
         if copy.isFavorite != original.isFavorite { problems.append("Different favourite") }
+        if copy.isHidden != original.isHidden { problems.append("Different hidden flag") }   // 0016
+        switch (copy.location, original.location) {   // 0016: PhotoKit may round coordinates, so within 10 m
+        case (nil, nil): break
+        case let (a?, b?) where a.distance(from: b) <= 10: break
+        default: problems.append("Different place")
+        }
         let copyAlbums = Self.albumIDs(copy)
         let wanted = Self.albumIDs(original, addableOnly: true)
         if !wanted.isSubset(of: copyAlbums) { problems.append("Not in all of the original's albums") }
