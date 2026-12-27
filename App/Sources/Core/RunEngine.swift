@@ -13,8 +13,6 @@ final class RunEngine: ObservableObject {
     @Published private(set) var isDriving = false
     /// Seconds left of the conversion, estimated from the photos done so far.
     @Published private(set) var secondsLeft: TimeInterval?
-    /// Seconds until the second check (S5 #2).
-    @Published private(set) var checkCountdown: TimeInterval?
     /// One line under the delete step when macOS's dialog was cancelled or failed.
     @Published private(set) var deleteMessage: String?
     /// One line under the Recently Deleted step after "I've deleted them".
@@ -26,8 +24,6 @@ final class RunEngine: ObservableObject {
     let journals: JournalStore
     let workRoot: URL
     let nextDay: NextDayStore
-    /// Seconds between the last copy and the second check. 0 since 0017; kept only for the self-test.
-    var checkDelay: TimeInterval = 0
     var emptyPollInterval: TimeInterval = 10
 
     /// Test lab: what the run just did and what comes next, when it stopped in step mode.
@@ -99,7 +95,6 @@ final class RunEngine: ObservableObject {
             isDriving = false
             pauseRequested = false
             secondsLeft = nil
-            checkCountdown = nil
         }
         while let j = journal {
             switch j.phase {
@@ -149,12 +144,8 @@ final class RunEngine: ObservableObject {
                 save()
                 if stopForStep("All photos converted. Next: every copy is checked again.") { return }
             case .checking:
-                let due = (j.lastCopyAt ?? Date()).addingTimeInterval(checkDelay)
-                while Date() < due {
-                    checkCountdown = due.timeIntervalSinceNow
-                    try? await Task.sleep(for: .seconds(min(1, max(0.01, due.timeIntervalSinceNow))))
-                }
-                checkCountdown = nil
+                // No wait (0017): every copy is checked again right away. A run started by an older build that
+                // waited resumes here and checks at once.
                 secondCheck()
                 journal?.phase = .deleting
                 save()
@@ -477,7 +468,7 @@ final class RunEngine: ObservableObject {
     }
 
     /// For the screenshot mode: shows a run in a given state without driving it.
-    func show(_ j: RunJournal?, finished f: RunJournal? = nil, countdown: TimeInterval? = nil, secondsLeft s: TimeInterval? = nil) {
-        journal = j; finished = f; checkCountdown = countdown; secondsLeft = s
+    func show(_ j: RunJournal?, finished f: RunJournal? = nil, secondsLeft s: TimeInterval? = nil) {
+        journal = j; finished = f; secondsLeft = s
     }
 }

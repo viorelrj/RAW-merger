@@ -99,12 +99,7 @@ struct RunView: View {
     @ViewBuilder private func checkPanel(_ j: RunJournal) -> some View {
         HStack(spacing: 10) {
             ProgressView().controlSize(.small)
-            if let c = engine.checkCountdown {
-                Text("Checking again in \(Int(c) / 60):\(String(format: "%02d", Int(c) % 60)), in case Photos brings a RAW back.")
-                    .font(.system(size: 13)).foregroundStyle(.secondary).monospacedDigit()
-            } else {
-                Text("Checking the copies.").font(.system(size: 13)).foregroundStyle(.secondary)
-            }
+            Text("Checking the copies.").font(.system(size: 13)).foregroundStyle(.secondary)
         }
     }
 

@@ -278,7 +278,6 @@ enum AppSelfTest {
         let nd = NextDayStore(url: dir.appendingPathComponent("next.json"))
         let e = RunEngine(store: store, journals: JournalStore(url: dir.appendingPathComponent("run.json")),
                           workRoot: dir.appendingPathComponent("Backup"), nextDay: nd)
-        e.checkDelay = 0
         e.emptyPollInterval = 0.01
         return e
     }
