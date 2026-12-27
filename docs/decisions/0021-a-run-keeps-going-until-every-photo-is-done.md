@@ -17,6 +17,8 @@ What the space on the Mac depends on:
   until it clears them. If it clears none, 10 GB fills up after about 430 photos, not about 2,900.
 - **Whether Photos clears them in time is not known.** It is meant to when the Mac runs low, but we found no
   documented threshold and haven't measured it. A new copy can only be cleared once it has uploaded to iCloud.
+  One first sign that clearing works: during a run on 2026-12-27, free space was about 12 GB at the start and still
+  about 12 GB after 203 photos. With nothing cleared it would have dropped by about 4.7 GB.
 - **Deleting originals frees nothing by itself.** They move to Recently Deleted and keep their space, on the Mac and
   in iCloud, until the owner empties it. No app can do that step.
 
@@ -44,8 +46,9 @@ From the code:
 5. **One confirmation is still the normal case.** A run that never uses item 4 asks once, at the end. Each use of
    item 4 adds one confirmation and one emptying of Recently Deleted. The owner chooses each time.
 6. **Temporary problems don't skip a photo.** After a full disk, the photo waits for space. After a network or iCloud
-   error, it goes to the end of the queue and is tried up to 3 times. Only then, or when the photo itself can't be
-   converted, is it skipped.
+   error, it goes to the end of the queue and is tried up to 3 times. When 3 photos in a row fail that way, the run
+   waits for the connection instead, tries again every minute, and those tries don't count. A photo is skipped only
+   after its 3 tries, or when the photo itself can't be converted.
 7. **Finish early:** while paused or waiting, **Finish with N** ends the run with the photos done so far. It goes on
    to Check and Delete originals. The photos not done are selected again in the gallery.
 8. **Photos changed during the run:** an original edited after its copy was made is not deleted. It is counted as
@@ -70,6 +73,7 @@ From the code:
 
 - The copies add to iCloud until Recently Deleted is emptied: about 3.4 GB for 1,000 photos. If iCloud fills up,
   copies stop uploading while the run goes on. Item 4 or item 7 is the way out.
+- The full-disk error is a bug against 0018 and can be fixed before this is built (branch `fix/photos-out-of-space`).
 - Large runs end in one large delete. The next-day check (S7) covers each round.
 - The run needs a new state (a round of deletes, then converting again) in the journal and on M6.
 - S2 #5 and #11, S4 #6 and #12 and S6 #1 change. S4 gains #13 to #16 and S5 gains #4.
