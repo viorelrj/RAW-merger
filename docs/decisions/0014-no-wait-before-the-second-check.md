@@ -1,6 +1,6 @@
 # 0014. No wait before the second check
 
-- **Status:** Provisional · 2026-11-30 (PR #27)
+- **Status:** Superseded by 0017 (was Provisional · 2026-11-30, PR #27)
 - **Area:** safety, product
 - **Revisit when:** any check or the next-day check finds a RAW that came back on a copy (S5, S7)
 
