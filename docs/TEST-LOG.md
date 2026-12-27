@@ -33,3 +33,32 @@ Expected after step 2 + emptying those items from Recently Deleted: about 645.7 
 | 2026-11-29 13:42 | iCloud Photos usage | **642.4 GB** (was 645.7 GB, down 3.3 GB; expected ~3.5 GB) |
 | 2026-11-29 13:45 | Per-photo verify | 254/254 copies present, JPEG-only, same date and favorite, in test album; originals no longer in library |
 | 2026-11-30 14:13 | One-day re-check (`--lab-verify`, read-only) | 252/254 copies present, JPEG-only, same date and favorite. 0 RAWs came back. The other 2 (IMG_6789, IMG_6790) are no longer under the copy's ID, but a single-file HEIC with the same capture time exists for each (1.9 and 2.2 MB, vs 4.0 and 4.5 MB for the tagged copies), so they were replaced, not re-paired. No original is back in the library. |
+
+## Conversion profile, 2026-12-27
+
+10 random photos with a RAW (8 Panasonic GX80 RW2, 2 iPhone 13 Pro ProRAW DNG), measured with `--profile-read` and
+`--profile-write`. Originals were not deleted; the 10 copies were added to the library (album "Converted by RAW
+Merger"). Raw numbers: `reports/profile-read.txt`, `reports/profile-write.txt`.
+
+| Step, per photo | Average | Range |
+|---|---|---|
+| Download the RAW from iCloud (none of the 10 was on the Mac) | 1.42 s | 0.90–2.94 s (about 15 MB/s) |
+| Render: decode + develop + HEIC encode | 0.58 s | 0.39–0.92 s (encode is most of it) |
+| Same renders, three at a time | 0.25 s | — |
+| Add the copy to Photos, one change each | 0.22 s | 0.16–0.41 s |
+| Add the copy to Photos, five in one change | 0.14 s | — |
+| Check the copy | 0.01 s | — |
+
+### Parallel downloads, 2026-12-27
+
+20 more random RAWs that were not on the Mac (none of the 10 above), downloaded with `--profile-parallel`; no copies,
+nothing deleted.
+
+| At once | Photos | Total speed | Per photo |
+|---|---|---|---|
+| 1 | 4 | 17 MB/s | 1.13 s |
+| 2 | 4 | 28 MB/s | 0.84 s |
+| 4 | 4 | 49 MB/s | 0.44 s |
+| 8 | 8 | 45 MB/s | 0.44 s |
+
+Small samples, one evening's network. Total speed grows to about 4 downloads at once, then stays flat.
