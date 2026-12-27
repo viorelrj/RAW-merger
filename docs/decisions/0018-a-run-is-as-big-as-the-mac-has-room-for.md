@@ -1,6 +1,6 @@
 # 0018. A run is as big as this Mac has room for
 
-- **Status:** Accepted · 2026-12-27 (merging the PR that adds this file accepts it)
+- **Status:** Superseded by 0021 · 2026-12-27
 - **Area:** product, design, safety
 - **Supersedes:** — (replaces "Up to 500 photos per run" in 0011 item 2, and changes 0011 item 8)
 

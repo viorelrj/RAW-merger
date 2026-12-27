@@ -29,7 +29,7 @@ about older ones. Uses a Mac with Photos and iCloud Photos turned on, and an iCl
 
 1. **Never lose a photo.** Nothing is deleted that you did not pick, and no original is deleted before its copy is
    checked ([0004](../decisions/0004-never-delete-blindly.md)).
-2. **You stay in control.** The app proposes; you choose the photos and confirm the delete once per run, in macOS's own dialog ([0017](../decisions/0017-one-confirmation-per-run-no-wait.md)). No "convert everything".
+2. **You stay in control.** The app proposes; you choose the photos and confirm the delete once per run, in macOS's own dialog ([0017](../decisions/0017-one-confirmation-per-run-no-wait.md)), or more often if you choose to make room during a long run ([0021](../decisions/0021-a-run-keeps-going-until-every-photo-is-done.md)). No "convert everything".
 3. **Keep everything Photos knows about the photo** that an app can keep: date, place, favourite, albums, titles and
    keywords. Say plainly what can't be kept ([RISKS.md](../RISKS.md)).
 4. **Look as Photos would show it.** Conversion uses Apple's RAW rendering ([0009](../decisions/0009-apple-render-quality-is-a-setting.md)).
