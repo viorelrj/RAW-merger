@@ -82,7 +82,8 @@ struct RunView: View {
 
     private func convertStatus(_ j: RunJournal) -> String {
         var parts: [String] = []
-        if !engine.isDriving { parts.append("Paused") }
+        if !engine.isDriving && engine.lowSpace { parts.append("Paused: this Mac is low on space. Free some space, then Continue") }
+        else if !engine.isDriving { parts.append("Paused") }
         else if let s = engine.secondsLeft { parts.append(Self.duration(s)) }
         else { parts.append("Starting…") }
         if j.skipped > 0 { parts.append("\(j.skipped) skipped") }

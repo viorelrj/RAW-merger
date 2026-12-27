@@ -56,6 +56,9 @@ struct Selection: Equatable {
 
     mutating func clear() { ids = []; anchor = nil }
 
+    /// Deselects these photos and keeps the rest selected.
+    mutating func remove(_ some: Set<String>) { ids.subtract(some) }
+
     /// Drops ids that are no longer in the gallery (converted, deleted, moved to the Shared Library).
     mutating func keepOnly(_ present: Set<String>) {
         ids.formIntersection(present)

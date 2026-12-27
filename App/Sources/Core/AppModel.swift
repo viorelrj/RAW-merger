@@ -81,24 +81,40 @@ final class AppModel: ObservableObject {
     // MARK: - The floating bar (S2 #5–7)
 
     struct Bar: Equatable {
+        /// How many photos are selected.
+        var selected = 0
+        /// The photos this Mac has room for, oldest first (0018), and their numbers.
+        var fitting: [LibraryItem] = []
         var summary: SpaceEstimate.Summary
+        /// Free space on this Mac, when macOS says.
+        var macFree: Int64?
         /// Why Convert can't start, in one line; nil when it can.
         var blocked: String?
+
+        var allFit: Bool { fitting.count == selected }
+        var noneFit: Bool { selected > 0 && fitting.isEmpty }
+        /// What a run needs when even the oldest photo doesn't fit: its copy plus the 2 GB kept free.
+        var neededForOne: Int64 = 0
     }
 
     func bar(macFree: Int64? = SpaceEstimate.macFreeBytes()) -> Bar {
-        let s = SpaceEstimate.summary(selectedItems, quality: Self.quality)
-        var blocked: String?
-        if engine.journal != nil {
-            blocked = "Finish or undo the last run first"
-        } else if !library.sharedLibraryKnown {
-            blocked = "This Mac doesn't say which photos are in the Shared Library, so converting is off"
-        } else if s.count > SpaceEstimate.maxPerRun {
-            blocked = "Up to \(SpaceEstimate.maxPerRun) at a time"
-        } else if let free = macFree, free < s.macNeeded {
-            blocked = "Needs \(s.macNeeded.bytesText) free on this Mac; \(free.bytesText) is free"
+        let selected = selectedItems
+        let fit = SpaceEstimate.fitting(selected, quality: Self.quality, macFree: macFree)
+        var b = Bar(selected: selected.count, fitting: fit, summary: SpaceEstimate.summary(fit, quality: Self.quality), macFree: macFree)
+        if let oldest = selected.min(by: { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) }) {
+            b.neededForOne = SpaceEstimate.copyBytes(oldest, quality: Self.quality) + SpaceEstimate.reserve
         }
-        return Bar(summary: s, blocked: blocked)
+        if engine.journal != nil {
+            b.blocked = "Finish or undo the last run first"
+        } else if !library.sharedLibraryKnown {
+            b.blocked = "This Mac doesn't say which photos are in the Shared Library, so converting is off"
+        }
+        return b
+    }
+
+    /// Storage Settings… when none of the selected photos fit (0018 item 6).
+    static func openStorageSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.settings.Storage") { NSWorkspace.shared.open(url) }
     }
 
     // MARK: - The keep album
@@ -130,16 +146,18 @@ final class AppModel: ObservableObject {
         convert()
     }
 
-    func convert() {
-        guard bar().blocked == nil else { return }
+    func convert(macFree: Int64? = SpaceEstimate.macFreeBytes()) {
+        let b = bar(macFree: macFree)
+        guard b.blocked == nil, !b.fitting.isEmpty else { return }
         refreshKept()
         if (keptIDs ?? []).isEmpty, !defaults.bool(forKey: "keepNothing") {
             keepPrompt = .beforeConvert
             return
         }
         engine.quitAfterNextCopy = false
-        engine.start(selectedItems, quality: Self.quality)
-        selection.clear()
+        engine.start(b.fitting, quality: Self.quality)
+        // The photos that didn't fit stay selected, so Done offers them again (0018 item 5).
+        selection.remove(Set(b.fitting.map(\.id)))
         notice = nil
         showingRun = true
     }

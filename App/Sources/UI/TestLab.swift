@@ -154,9 +154,9 @@ final class TestLabModel: ObservableObject {
         log.insert("\(t)  \(s)", at: 0)
     }
 
-    /// Like the gallery's bar: one run at a time, up to 500, and only when the Shared Library flag is known (0006).
+    /// Like the gallery's bar: one run at a time, and only when the Shared Library flag is known (0006).
     var canStart: Bool {
-        engine.journal == nil && !items.isEmpty && items.count <= SpaceEstimate.maxPerRun && items.allSatisfy { $0.isShared == false }
+        engine.journal == nil && !items.isEmpty && items.allSatisfy { $0.isShared == false }
     }
 
     /// Starts a real run on the test album's photos. Step by step stops after each photo and before each step.

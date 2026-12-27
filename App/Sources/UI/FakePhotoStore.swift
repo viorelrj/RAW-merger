@@ -9,6 +9,8 @@ final class FakePhotoStore: PhotoStore {
     var sampleRAW: URL?
     var sampleEdit: URL?
     var failExport: Set<String> = []
+    /// Exports of these fail the first time with a full-disk error.
+    var outOfSpaceOnExport: Set<String> = []
     /// Copies of these originals get their RAW re-linked (the check must catch it).
     var relinkRAW: Set<String> = []
     var declineNextDelete = false
@@ -30,6 +32,7 @@ final class FakePhotoStore: PhotoStore {
 
     func exportRAW(of originalID: String, to url: URL) async throws {
         if failExport.contains(originalID) { throw PhotoStoreError.missing }
+        if outOfSpaceOnExport.remove(originalID) != nil { throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError) }
         guard let s = sampleRAW else { throw PhotoStoreError.missing }
         try? FileManager.default.removeItem(at: url)
         try FileManager.default.copyItem(at: s, to: url)
