@@ -320,3 +320,45 @@ extension ConvertProfile {
         try? FileManager.default.removeItem(at: work)
     }
 }
+
+/// `--profile-cleanup`: deletes the copies `--profile-write` made, and only those: each copy id comes from
+/// reports/profile-write.json. A copy is deleted only if it is still in the library with no RAW, carries the app's
+/// file name pattern, and its original is still in the library with its RAW. macOS asks to confirm; the copies go to
+/// Recently Deleted. Results: reports/profile-cleanup.txt.
+extension ConvertProfile {
+    nonisolated static var cleanupRequested: Bool { CommandLine.arguments.contains("--profile-cleanup") }
+
+    static func runCleanup(outputDir out: URL) async {
+        let store = PhotoKitStore()
+        let rows = (try? Data(contentsOf: out.appendingPathComponent("profile-write.json")))
+            .flatMap { try? JSONDecoder().decode([WriteTiming].self, from: $0) } ?? []
+        let presence = store.presence(of: rows.flatMap { [$0.id] + ($0.copyID.map { [$0] } ?? []) })
+        var ok: [String] = []
+        var lines: [String] = []
+        let o = PHFetchOptions(); o.includeHiddenAssets = true
+        for r in rows {
+            guard let c = r.copyID else { lines.append("\(r.id): no copy recorded, left alone"); continue }
+            let copy = PHAsset.fetchAssets(withLocalIdentifiers: [c], options: o).firstObject
+            let original = PHAsset.fetchAssets(withLocalIdentifiers: [r.id], options: o).firstObject
+            let copyRes = copy.map { PHAssetResource.assetResources(for: $0) } ?? []
+            let origRes = original.map { PHAssetResource.assetResources(for: $0) } ?? []
+            let rawName = origRes.first { ResourceKinds.isImageOriginal($0) && ResourceKinds.isRAW($0) }?.originalFilename
+            let expected = rawName.map { ($0 as NSString).deletingPathExtension + ".HEIC" }
+            var why: [String] = []
+            if presence[c] != .inLibrary || copy == nil { why.append("copy not in the library") }
+            if copyRes.contains(where: ResourceKinds.isRAW) { why.append("copy has a RAW") }
+            if presence[r.id] != .inLibrary || original == nil { why.append("original not in the library") }
+            if rawName == nil { why.append("original has no RAW") }
+            if expected == nil || !copyRes.contains(where: { $0.originalFilename == expected }) { why.append("copy's file name doesn't match") }
+            if why.isEmpty { ok.append(c); lines.append("\(c): will delete (copy of \(rawName!))") }
+            else { lines.append("\(c): left alone: " + why.joined(separator: "; ")) }
+        }
+        if !ok.isEmpty {
+            do { try await store.delete(ok); lines.append("deleted \(ok.count) copies (now in Recently Deleted)") }
+            catch { lines.append("not deleted: \(error.localizedDescription)") }
+        }
+        let after = store.presence(of: ok + rows.map(\.id))
+        lines.append("originals still in the library: \(rows.filter { after[$0.id] == .inLibrary }.count) of \(rows.count)")
+        try? lines.joined(separator: "\n").write(to: out.appendingPathComponent("profile-cleanup.txt"), atomically: true, encoding: .utf8)
+    }
+}
