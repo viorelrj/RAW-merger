@@ -22,7 +22,7 @@ superseded. See [0001](0001-decisions-live-in-the-repo.md).
 | [0014](0014-no-wait-before-the-second-check.md) | No wait before the second check | Superseded by 0017 | safety, product |
 | [0015](0015-keep-album.md) | Photos in an album called RAW keep their RAW | Accepted | product, safety, design |
 | [0016](0016-check-place-and-hidden.md) | The check also compares a copy's place and hidden flag | Accepted | safety, photos |
-| [0017](0017-one-confirmation-per-run-no-wait.md) | One confirmation per run, and no wait before deleting | Accepted | product, safety |
+| [0017](0017-one-confirmation-per-run-no-wait.md) | One confirmation per run, and no wait before deleting | Accepted (item 1 changed by 0021: one per round) | product, safety |
 | [0018](0018-a-run-is-as-big-as-the-mac-has-room-for.md) | A run is as big as this Mac has room for | Superseded by 0021 | product, design, safety |
 | [0019](0019-repair-copies-missing-their-lens.md) | Repair copies that are missing their lens | Accepted | photos, safety |
 | [0021](0021-a-run-keeps-going-until-every-photo-is-done.md) | A run keeps going until every selected photo is done | Accepted | product, design, safety |
