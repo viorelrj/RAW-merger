@@ -87,9 +87,9 @@ enum Renderer {
     static func addCameraFields(to m: CGMutableImageMetadata, from meta: [CFString: Any]) {
         func text(_ v: Any) -> String { (v as? [Any])?.map { "\($0)" }.joined(separator: " ") ?? "\(v)" }
         for (k, v) in meta[kCGImagePropertyExifAuxDictionary] as? [String: Any] ?? [:] where !skippedFields.contains(k) {
-            if !CGImageMetadataSetValueMatchingImageProperty(m, kCGImagePropertyExifAuxDictionary, k as CFString, v as CFTypeRef) {
-                CGImageMetadataSetValueWithPath(m, nil, "aux:\(k)" as CFString, text(v) as CFString)
-            }
+            // Always under aux: ImageIO accepts some fields (LensModel) through the matching call but its HEIC writer
+            // then drops them (self-test on a Panasonic RW2, 2026-12-27).
+            CGImageMetadataSetValueWithPath(m, nil, "aux:\(k)" as CFString, text(v) as CFString)
         }
         let style = meta["{PictureStyle}" as CFString] as? [String: Any] ?? [:]
         guard !style.isEmpty, CGImageMetadataRegisterNamespaceForPrefix(m, cameraNamespace as CFString, cameraPrefix as CFString, nil) else { return }
@@ -98,11 +98,12 @@ enum Renderer {
         }
     }
 
-    /// The names of the camera fields in a file's XMP, for the self-test.
+    /// The names of the camera fields in a file's XMP, for the self-test. ImageIO files some aux fields, such as
+    /// LensModel, under exifEX when it has a standard place for them.
     static func cameraFields(_ url: URL) -> Set<String> {
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let m = CGImageSourceCopyMetadataAtIndex(src, 0, nil),
               let tags = CGImageMetadataCopyTags(m) as? [CGImageMetadataTag] else { return [] }
-        return Set(tags.filter { ["aux", cameraPrefix].contains(CGImageMetadataTagCopyPrefix($0) as String? ?? "") }
+        return Set(tags.filter { ["aux", "exifEX", cameraPrefix].contains(CGImageMetadataTagCopyPrefix($0) as String? ?? "") }
             .compactMap { CGImageMetadataTagCopyName($0) as String? })
     }
 
