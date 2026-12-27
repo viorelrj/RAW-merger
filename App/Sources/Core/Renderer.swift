@@ -107,6 +107,15 @@ enum Renderer {
             .compactMap { CGImageMetadataTagCopyName($0) as String? })
     }
 
+    /// Photos shows the lens from EXIF's LensModel. Some RAWs (Panasonic's) keep it only in ExifAux, which a HEIC
+    /// doesn't carry, so the copy showed "No lens information". The lens model is copied into EXIF when EXIF has none.
+    static func addLensModel(_ exif: inout [CFString: Any], from meta: [CFString: Any]) {
+        guard exif[kCGImagePropertyExifLensModel] == nil,
+              let aux = meta[kCGImagePropertyExifAuxDictionary] as? [String: Any],
+              let lens = aux["LensModel"] as? String, !lens.isEmpty else { return }
+        exif[kCGImagePropertyExifLensModel] = lens
+    }
+
     static func writeHEIC(_ cg: CGImage, metadataFrom source: URL, quality: Int, capturedAt: Date? = nil, to out: URL) throws {
         let meta = CGImageSourceCreateWithURL(source as CFURL, nil)
             .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] } ?? [:]
@@ -116,6 +125,7 @@ enum Renderer {
         if var exif = p[kCGImagePropertyExifDictionary] as? [CFString: Any] {
             let tiffDate = (p[kCGImagePropertyTIFFDictionary] as? [CFString: Any])?[kCGImagePropertyTIFFDateTime] as? String
             addOffset(&exif, tiffDate: tiffDate, capturedAt: capturedAt)
+            addLensModel(&exif, from: meta)
             p[kCGImagePropertyExifDictionary] = exif
         }
         // The pixels are already upright.
