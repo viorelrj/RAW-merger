@@ -7,13 +7,14 @@ Status: **[verified]** tested here, **[docs]** from Apple docs, **[hypothesis]**
 
 | Item | Carried over? | Affected in this library | Notes |
 |---|---|---|---|
-| Pixels, EXIF, GPS inside the JPEG | Yes, lossless (only an XMP tag is added) | all | **[verified]** |
+| Pixels | Re-rendered: the copy is Apple's RAW render as HEIC at the chosen quality (0009), or Photos' rendered edit for edited photos | all | The PoC copies were the camera JPEG with only an XMP tag added. HEIC end-to-end test: #1 |
+| EXIF, GPS inside the file | Yes, from the RAW (0009) | all | |
 | Date, location, favorite, hidden | Yes, copied via PhotoKit | all | **[verified]** date and favorite on 254 copies |
 | Regular albums | Yes, copy is added to every album the original was in | 194 of 3,165 pairs are in at least one album | **[verified]** for the test album; other albums use the same code |
 | Title, caption, keywords | Yes, via Photos AppleScript (no PhotoKit API) | 0 pairs (26 of 40,522 items in the whole library have any) | Code added, not yet run on a real copy |
 | Shared albums | Not affected | 0 pairs: shared album items are separate copies with their own IDs | **[verified]** by scan. Deleting a library original leaves the shared album copy in place |
 | Named people / faces | Partly, by Photos re-recognition | unknown | See below |
-| Edits (adjustments) | No. Edited pairs are skipped | 55 of 3,165 pairs (11 in the test batch) | Plan: flatten the edit into the new JPEG, opt-in |
+| Edits (adjustments) | Baked in: the copy is Photos' rendered edit, which can no longer be undone (0011 item 2a) | 55 of 3,165 pairs (11 in the test batch) | |
 | Memories, Featured Photos, "Don't feature" | No API | unknown | Photos rebuilds Memories on its own; old Memories may lose a photo |
 | iCloud Shared Library membership | **No.** PhotoKit creates new assets in the personal library and has no API to put them in the Shared Library | 55 of 2,911 pairs (1.0 GB of RAW; 48 from 2026, 7 from 2022). None were in the first test batch | **[verified]** count via the private `participatesInLibraryScope` flag. Plan: skip these by default; see below |
 | Original import date ("date added") | No. The copy's "date added" is the conversion day | all | Photos' "Recently Added" sort changes |

@@ -2,7 +2,10 @@
 
 > **Superseded in part by [0011](decisions/0011-gallery-first-one-run.md) (accepted):** the app is now a gallery, one
 > Convert button and one Progress screen; the Library, Review, Batches and History steps below are dropped. Kept for
-> the reasoning behind each step.
+> the reasoning behind each step. Also changed since: the RAW backup is per photo and deleted once its copy passes
+> (0011 item 5a); edited photos are converted with the edit baked in (0011 item 2a); there is no in-app Delete button
+> before macOS's dialog (0011 item 3); the second check runs with no wait (0014); "Keep RAW" is the keep album (0015).
+> Where this file and a decision disagree, the decision wins.
 
 Status: draft, 2026-11-29. The stories and acceptance criteria are in `requirements/` and the screen map in
 `screens.md`; this file is the step-by-step detail behind them. Built on [FINDINGS.md](FINDINGS.md) and
