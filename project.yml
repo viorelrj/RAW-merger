@@ -20,6 +20,7 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: RAW Merger
+        CFBundleShortVersionString: "0.1"
         LSApplicationCategoryType: public.app-category.photography
         NSPhotoLibraryUsageDescription: RAW Merger reads your Photos library to find RAW+JPEG pairs and measure how much space the RAW halves use.
         CFBundleURLTypes:
@@ -43,6 +44,7 @@ targets:
       path: Share/Info.plist
       properties:
         CFBundleDisplayName: RAW Merger
+        CFBundleShortVersionString: "0.1"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController

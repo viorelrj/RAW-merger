@@ -15,7 +15,7 @@ export-delete-reimport attempt failed.
 
 - One user, a photographer. Mac with Xcode 27.2, macOS 27.2, Photos with iCloud Photos (about 646 GB), an iCloud
   Shared Library, and many shared albums. Cameras: Panasonic (RW2) and iPhone (ProRAW DNG, RAW+HEIC).
-- Timezone UTC+2. Builds are signed with the owner's Apple Development team (`project.yml`).
+- Builds are signed with the owner's Apple Development team (`project.yml`).
 
 ## 2. Status at a glance
 
