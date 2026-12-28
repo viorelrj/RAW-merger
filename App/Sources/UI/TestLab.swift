@@ -187,14 +187,14 @@ final class TestLabModel: ObservableObject {
         refresh()
     }
 
-    func confirmEmptied() {
-        engine.confirmEmptied()
+    func confirmEmptied() async {
+        await engine.confirmEmptied()
         note(engine.emptyMessage ?? "Recently Deleted checked: the originals are gone.")
         refresh()
     }
 
-    func nextDayCheckNow() {
-        app.nextDay.runDue(store: app.store, now: .distantFuture, notify: false)
+    func nextDayCheckNow() async {
+        await app.nextDay.runDue(store: app.store, now: .distantFuture, notify: false)
         note(app.nextDay.problem.map { "Next-day check: \($0.summary)." } ?? "Next-day check: all well (or nothing to check).")
     }
 
@@ -273,8 +273,8 @@ struct TestLabView: View {
                             .disabled(!lab.canStart)
                             .help("The app quits right after adding the first copy, before writing it down. Reopen it: the banner offers Resume, which must find that copy instead of making a second one.")
                         Button("Undo…") { Task { await lab.undo() } }.disabled(engine.journal == nil || engine.isDriving)
-                        Button("I’ve deleted them") { lab.confirmEmptied() }.disabled(engine.journal?.phase != .emptying)
-                        Button("Run next-day check now") { lab.nextDayCheckNow() }
+                        Button("I’ve deleted them") { Task { await lab.confirmEmptied() } }.disabled(engine.journal?.phase != .emptying)
+                        Button("Run next-day check now") { Task { await lab.nextDayCheckNow() } }
                         Button("Open Photos") { AppModel.openPhotos() }
                         Spacer()
                         Button("Refresh") { lab.refresh() }

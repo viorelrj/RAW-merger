@@ -1,6 +1,6 @@
 # S5. Check the copies
 
-- **Requirement:** Accepted (0011) · **Build:** Partly (#4 written, not yet built or run on the Mac, #63)
+- **Requirement:** Accepted (0011) · **Build:** Works
 - **Rests on:** 0004, 0011, 0016, 0017, 0021
 - **Screens:** M6 Progress
 

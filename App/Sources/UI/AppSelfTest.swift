@@ -26,6 +26,8 @@ enum AppSelfTest {
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("rawmerger-selftest-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         journal(tmp)
+        await journalOffMain(tmp)
+        await freezeWatch(tmp)
         offsets()
         let samples = sampleFiles(outputDir)
         render(samples, tmp)
@@ -144,6 +146,49 @@ enum AppSelfTest {
         store.remove()
         expect(store.load() == nil, "journal removed")
     }
+
+    /// The journal is written away from the main thread: in order, on disk when `done` says so, and gone once removed.
+    static func journalOffMain(_ tmp: URL) async {
+        let store = JournalStore(url: tmp.appendingPathComponent("j2/run.json"))
+        var j = RunJournal(items: (0..<500).map { item("\($0)") }, quality: 90)
+        var early = 0
+        for n in 0..<50 {
+            j.items[n].step = .checked
+            store.enqueue(j) { _ in if (store.load()?.converted ?? 0) < n + 1 { early += 1 } }
+        }
+        store.flush()
+        expect(early == 0, "each change is on disk before the run hears it is")
+        expect(store.load() == j, "the last of many quick changes is the one on disk")
+        store.enqueue(j) { _ in }
+        store.remove()
+        store.flush()
+        expect(store.load() == nil, "a removed journal doesn't come back from a write still waiting")
+        let nowhere = JournalStore(url: URL(fileURLWithPath: "/dev/null/run.json"))
+        let failure: Error? = await withCheckedContinuation { c in nowhere.enqueue(j) { c.resume(returning: $0) } }
+        expect(failure != nil, "a journal that can't be written says so")
+    }
+
+    /// The freeze check is only worth something if it notices a freeze.
+    static func freezeWatch(_ tmp: URL) async {
+        let watch = MainThreadWatch(interval: 0.01)
+        let log = FreezeLog(url: tmp.appendingPathComponent("freezes.log"))
+        watch.onFreeze = { log.write($0, ended: $1) }
+        watch.context = "self-test"
+        watch.start()
+        try? await Task.sleep(for: .milliseconds(300))
+        _ = watch.collect()
+        try? await Task.sleep(for: .milliseconds(300))
+        expect(watch.collect().freezes.isEmpty, "no freeze is reported when there is none")
+        holdMainThread()
+        try? await Task.sleep(for: .milliseconds(300))
+        watch.stop()
+        let f = watch.collect().freezes
+        expect(f.count == 1 && (0.4...1.5).contains(f.first?.seconds ?? 0) && f.first?.context == "self-test", "a freeze of half a second is noticed")
+        expect(f.first?.stack.contains { $0.contains("holdMainThread") } == true, "and so is where the app was stuck")
+        expect((try? String(contentsOf: log.url, encoding: .utf8))?.contains("self-test") == true, "and it is in the log")
+    }
+
+    @inline(never) private static func holdMainThread() { Thread.sleep(forTimeInterval: 0.5) }
 
     // MARK: Time zone
 
@@ -351,10 +396,10 @@ enum AppSelfTest {
         await waitIdle(e, until: { $0.journal?.phase == .emptying })
         expect(e.journal?.phase == .emptying, "Delete N originals asks again and moves on")
         expect(store.deleteCalls.count == 2 && Set(store.deleteCalls[1]) == ["a", "d"], "the retry deletes the same checked originals")
-        e.confirmEmptied()
+        await e.confirmEmptied()
         expect(e.emptyMessage == "2 are still in Recently Deleted.", "I've deleted them says how many are still there")
         store.emptyRecentlyDeleted()
-        e.confirmEmptied()
+        await e.confirmEmptied()
         expect(e.finished?.phase == .done, "the run is done once they're gone")
         expect((e.finished?.freedBytes ?? 0) > 0, "Done shows the space freed")
         e.finish()
@@ -364,12 +409,12 @@ enum AppSelfTest {
         // Next-day check (S7): an original came back.
         let copyOfA = e.nextDay.checks[0].pairs.first { $0.originalID == "a" }!.copyID
         store.photos["a"]?.presence = .inLibrary
-        e.nextDay.runDue(store: store, now: Date().addingTimeInterval(25 * 3600), notify: false)
+        await e.nextDay.runDue(store: store, now: Date().addingTimeInterval(25 * 3600), notify: false)
         expect(e.nextDay.problem?.originalsBack == ["a"], "the next-day check finds an original that came back")
         store.photos["a"]?.presence = .gone
         e.nextDay.dismiss()
         store.photos[copyOfA]?.hasRAW = false
-        e.nextDay.runDue(store: store, now: Date().addingTimeInterval(25 * 3600), notify: false)
+        await e.nextDay.runDue(store: store, now: Date().addingTimeInterval(25 * 3600), notify: false)
         expect(e.nextDay.problem == nil, "nothing is shown when all is well")
 
         // Resume after a crash while adding a copy to Photos: the copy it made is adopted, not made twice.
@@ -526,7 +571,7 @@ enum AppSelfTest {
         let nd = NextDayStore(url: tmp.appendingPathComponent("keepnext.json"))
         nd.add(NextDayCheck(runID: UUID(), due: Date(), pairs: [.init(originalID: "a", copyID: "b")]))
         s.photos["b"]?.hasRAW = false
-        nd.runDue(store: s, now: Date().addingTimeInterval(60), notify: false)
+        await nd.runDue(store: s, now: Date().addingTimeInterval(60), notify: false)
         let before = s.deleteCalls.flatMap { $0 }.filter { $0 == "a" }.count
         _ = await nd.deleteOriginalsAgain(store: s)
         expect(nd.problem == nil && s.deleteCalls.flatMap { $0 }.filter { $0 == "a" }.count == before, "the next-day Delete again leaves kept photos alone")

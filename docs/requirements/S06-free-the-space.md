@@ -1,6 +1,6 @@
 # S6. Delete the originals and free the space
 
-- **Requirement:** Accepted (0011) · **Build:** Partly (deleting during a run, #1, written, not yet built or run on the Mac, #63)
+- **Requirement:** Accepted (0011) · **Build:** Partly (deleting during a run, #1, built, not confirmed on a Mac that is really low on space, #63)
 - **Rests on:** 0003, 0004, 0011, 0015, 0021
 - **Screens:** M6 Progress
 

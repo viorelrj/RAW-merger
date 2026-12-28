@@ -120,9 +120,38 @@ struct EditState: Codable, Equatable {
 }
 
 /// Reads and writes the journal of the current run. One run at a time (0011 item 4), so one file.
-final class JournalStore {
+///
+/// A long run's journal takes a while to write, so the app never does it on the main thread: `write` returns once
+/// this journal, or a newer one, is flushed to disk. Changes made while one is being written go out together.
+final class JournalStore: @unchecked Sendable {
     let url: URL
     init(url: URL) { self.url = url }
+
+    private let queue = DispatchQueue(label: "RAW Merger journal", qos: .userInitiated)
+    private let lock = NSLock()
+    private var waiting: RunJournal?
+    private var waiters: [(Error?) -> Void] = []
+
+    /// Queues the journal and returns at once. `done` is called on another thread when it is on disk, or can't be.
+    /// Calls from one thread are written in order: an older journal never replaces a newer one.
+    func enqueue(_ j: RunJournal, done: @escaping (Error?) -> Void) {
+        lock.withLock { waiting = j; waiters.append(done) }
+        queue.async { self.writeWaiting() }
+    }
+
+    private func writeWaiting() {
+        let (j, done) = lock.withLock { () -> (RunJournal?, [(Error?) -> Void]) in
+            defer { waiting = nil; waiters = [] }
+            return (waiting, waiters)
+        }
+        guard let j else { return }
+        var failure: Error?
+        do { try save(j) } catch { failure = error }
+        for d in done { d(failure) }
+    }
+
+    /// Returns when everything queued so far is on disk. For when the app quits.
+    func flush() { queue.sync { writeWaiting() } }
 
     func load() -> RunJournal? {
         guard let d = try? Data(contentsOf: url) else { return nil }
@@ -132,8 +161,7 @@ final class JournalStore {
     /// Writes to a temporary file, flushes it to the disk, then swaps it in, so a power cut leaves either the old
     /// journal or the new one, never half of one.
     func save(_ j: RunJournal) throws {
-        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let data = try enc.encode(j)
+        let data = try JSONEncoder().encode(j)   // compact: a long run writes it many thousands of times
         let dir = url.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let tmp = dir.appendingPathComponent(".\(url.lastPathComponent).tmp")
@@ -147,7 +175,18 @@ final class JournalStore {
         }
     }
 
-    func remove() { try? FileManager.default.removeItem(at: url) }
+    /// Removes the journal, and drops one still waiting to be written so it can't come back.
+    func remove() {
+        let dropped = lock.withLock { () -> [(Error?) -> Void] in
+            defer { waiting = nil; waiters = [] }
+            return waiters
+        }
+        queue.sync { try? FileManager.default.removeItem(at: url) }
+        for d in dropped { d(nil) }
+    }
+
+    /// `archive`, off the main thread.
+    func archiveSoon(_ j: RunJournal) { queue.async { self.archive(j) } }
 
     /// The journals of the last runs, so a skipped photo can be explained later (0021 item 10). No screen shows them.
     var pastRuns: URL { url.deletingLastPathComponent().appendingPathComponent("Past runs") }

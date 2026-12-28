@@ -43,11 +43,15 @@ final class AppModel: ObservableObject {
         nextDay = NextDayStore(url: root.appendingPathComponent("next-day-checks.json"))
         engine = RunEngine(store: store, journals: JournalStore(url: root.appendingPathComponent("run-journal.json")),
                            workRoot: root.appendingPathComponent("Backup"), nextDay: nextDay)
-        library.onRebuild = { [weak self] in
+        library.readKept = { store.keptIDs() }
+        library.onRebuild = { [weak self] ids in
             guard let self else { return }
-            let ids = self.store.keptIDs()
             if ids != self.keptIDs { self.keptIDs = ids }
         }
+        // Quitting right after a button: what it changed is still being written.
+        let journals = engine.journals
+        NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
+            .sink { _ in journals.flush() }.store(in: &bag)
         for p in [library.objectWillChange, engine.objectWillChange, nextDay.objectWillChange] {
             p.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         }
@@ -76,7 +80,7 @@ final class AppModel: ObservableObject {
                           body: "Confirm deleting \(n.countText) \(n == 1 ? "original" : "originals"). Their copies are checked.")
         }
         askToKeepOnce()
-        nextDay.runDue(store: store)
+        await nextDay.runDue(store: store)
     }
 
     var order: [String] { library.ordered.map(\.id) }

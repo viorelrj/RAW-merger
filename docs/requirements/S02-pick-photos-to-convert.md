@@ -1,6 +1,6 @@
 # S2. Pick photos and convert them
 
-- **Requirement:** Accepted (0011) · **Build:** Partly (#8 not built yet, #22; #5 and #11 as changed by 0021 written, not yet built or run on the Mac, #63)
+- **Requirement:** Accepted (0011) · **Build:** Partly (#8 not built yet, #22)
 - **Rests on:** 0004, 0006, 0011, 0012, 0013, 0015, 0021
 - **Screens:** M3 Gallery
 

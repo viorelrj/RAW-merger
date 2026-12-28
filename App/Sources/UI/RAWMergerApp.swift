@@ -1,5 +1,6 @@
 import SwiftUI
 import Photos
+import Combine
 
 @main
 struct RAWMergerApp: App {
@@ -7,6 +8,18 @@ struct RAWMergerApp: App {
     @StateObject private var app: AppModel
     @StateObject private var preview: QualityPreview
     @StateObject private var lab: TestLabModel
+    /// Writes down when and where the app freezes, in `freezes.log` next to the journal. Only on this Mac.
+    private static var freezes: (watch: MainThreadWatch, phase: AnyCancellable)?
+
+    private static func watchForFreezes(_ app: AppModel, root: URL) {
+        let watch = MainThreadWatch()
+        let log = FreezeLog(url: root.appendingPathComponent("freezes.log"))
+        watch.onFreeze = { log.write($0, ended: $1) }
+        let phase = app.engine.$journal.map { $0?.phase }.removeDuplicates()
+            .sink { watch.context = $0.map { "run: \($0.rawValue)" } ?? "gallery, no run" }
+        watch.start()
+        freezes = (watch, phase)
+    }
 
     init() {
         // Checks and the PoC never use the real run's journal, so they can't touch a run going on in another copy
@@ -15,6 +28,7 @@ struct RAWMergerApp: App {
             ? FileManager.default.temporaryDirectory.appendingPathComponent("rawmerger-headless-\(UUID().uuidString)")
             : AppPaths.root
         let app = AppModel(store: PhotoKitStore(), root: root)
+        if !HeadlessDelegate.requested, !LaunchArgs.pocMode { Self.watchForFreezes(app, root: root) }
         _app = StateObject(wrappedValue: app)
         _lab = StateObject(wrappedValue: TestLabModel(app: app))
         _preview = StateObject(wrappedValue: QualityPreview(library: app.library, store: app.store,
@@ -65,7 +79,7 @@ struct RootView: View {
         }
         .background(Color(nsColor: .windowBackgroundColor))
         .onReceive(Timer.publish(every: 3600, on: .main, in: .common).autoconnect()) { _ in
-            app.nextDay.runDue(store: app.store)   // S7: about a day after a run
+            Task { await app.nextDay.runDue(store: app.store) }   // S7: about a day after a run
         }
     }
 }
@@ -73,7 +87,7 @@ struct RootView: View {
 /// Runs `--app-selftest`, `--screenshots` or `--lab-verify` as soon as the app has launched, whether or not a window opens, writes
 /// the results to the reports folder, then quits.
 final class HeadlessDelegate: NSObject, NSApplicationDelegate {
-    static var requested: Bool { AppSelfTest.requested || Screenshots.requested || LaunchArgs.labVerify || scanTiming || renderTiming || ConvertProfile.readRequested || ConvertProfile.writeRequested || ConvertProfile.parallelRequested || ConvertProfile.cleanupRequested || VideoProbe.requested || LensSurvey.requested }
+    static var requested: Bool { AppSelfTest.requested || Screenshots.requested || LaunchArgs.labVerify || scanTiming || renderTiming || ConvertProfile.readRequested || ConvertProfile.writeRequested || ConvertProfile.parallelRequested || ConvertProfile.cleanupRequested || VideoProbe.requested || LensSurvey.requested || FreezeCheck.requested }
     static var renderTiming: Bool { CommandLine.arguments.contains("--render-timing") }
 
     /// `--render-timing` (files only, never Photos): renders the render-test RAWs to HEIC 90 one at a time and three
@@ -146,6 +160,7 @@ final class HeadlessDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             if AppSelfTest.requested { _ = await AppSelfTest.run(outputDir: LaunchArgs.outputDir) }
             if Screenshots.requested { _ = await Screenshots.run(outputDir: LaunchArgs.outputDir) }
+            if FreezeCheck.requested { await FreezeCheck.run(outputDir: LaunchArgs.outputDir) }
             if Self.renderTiming { await Self.timeRender(outputDir: LaunchArgs.outputDir) }
             if Self.scanTiming { await Self.timeScan(outputDir: LaunchArgs.outputDir) }
             if ConvertProfile.readRequested { await ConvertProfile.runRead(outputDir: LaunchArgs.outputDir) }

@@ -14,6 +14,8 @@ final class RunEngine: ObservableObject {
     @Published private(set) var isDriving = false
     /// Seconds left of the conversion, estimated from the photos done so far.
     @Published private(set) var secondsLeft: TimeInterval?
+    /// The copies are being checked once more, right before macOS's delete dialog.
+    @Published private(set) var checkingBeforeDelete = false
     /// One line under the delete step when macOS's dialog was cancelled or failed.
     @Published private(set) var deleteMessage: String?
     /// One line under the Recently Deleted step after "I've deleted them".
@@ -59,6 +61,11 @@ final class RunEngine: ObservableObject {
     /// Told when macOS's delete dialog opens by itself, so an unattended run isn't left waiting unnoticed (0021 item 3).
     var onDeleteDialog: ((_ originals: Int) -> Void)?
 
+    /// Makes the HEIC from the RAW backup. Replaced in the freeze check, which only cares about everything around it.
+    var renderRAW: @Sendable (_ raw: URL, _ quality: Int, _ capturedAt: Date?, _ out: URL) throws -> Void = {
+        try Renderer.renderRAW($0, quality: $1, capturedAt: $2, to: $3)
+    }
+
     static let maxTries = 3
 
     /// A photo hit a full disk since the last wait for space.
@@ -76,6 +83,8 @@ final class RunEngine: ObservableObject {
     private var sleeper: Task<Void, Never>?
 
     private var pauseRequested = false
+    /// Undo is looking up or deleting copies: the run can't be resumed meanwhile.
+    private var undoing = false
     private var durations: [TimeInterval] = []
     private var activity: NSObjectProtocol?
 
@@ -109,7 +118,7 @@ final class RunEngine: ObservableObject {
         guard journal == nil, !items.isEmpty else { return }
         journal = RunJournal(items: items, quality: quality)
         if stepMode { journal?.stepMode = true }
-        save()
+        saveSoon()
         drive()
     }
 
@@ -124,7 +133,7 @@ final class RunEngine: ObservableObject {
         fullInARow = 0
         connectionErrors = 0
         journalFailed = false
-        save()
+        saveSoon()
         drive()
         wake()
     }
@@ -144,7 +153,7 @@ final class RunEngine: ObservableObject {
         pauseRequested = false
         journalFailed = false
         ownerIsHere = true
-        save()
+        saveSoon()
         drive()
         wake()
     }
@@ -161,7 +170,7 @@ final class RunEngine: ObservableObject {
     func retryDelete() { resume() }
 
     func drive() {
-        guard !isDriving, journal != nil else { return }
+        guard !isDriving, !undoing, journal != nil else { return }
         Task { await run() }
     }
 
@@ -178,7 +187,7 @@ final class RunEngine: ObservableObject {
     // MARK: - The run
 
     func run() async {
-        guard !isDriving else { return }
+        guard !isDriving, !undoing else { return }
         isDriving = true
         activity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .idleSystemSleepDisabled], reason: "Converting photos")   // S4 #5
@@ -197,14 +206,14 @@ final class RunEngine: ObservableObject {
                 case .finished:
                     secondsLeft = nil
                     journal?.phase = .checking
-                    save()
-                    if stopForStep("All photos converted. Next: every copy is checked again.") { return }
+                    await save()
+                    if await stopForStep("All photos converted. Next: every copy is checked again.") { return }
                 case .again: break
                 case .paused: return
                 case .lowOnSpace:
                     switch await waitForSpace() {
                     case .enough: break
-                    case .deleteFirst: journal?.phase = .checking; save()
+                    case .deleteFirst: journal?.phase = .checking; await save()
                     case .paused: return
                     }
                 case .offline:
@@ -213,10 +222,10 @@ final class RunEngine: ObservableObject {
             case .checking:
                 // No wait (0017): every copy is checked again right away. A run started by an older build that
                 // waited resumes here and checks at once.
-                secondCheck()
+                await secondCheck()
                 journal?.phase = .deleting
-                save()
-                if stopForStep("Checked again. Next: macOS asks to delete \(journal?.deletable.count ?? 0) originals.") { return }
+                await save()
+                if await stopForStep("Checked again. Next: macOS asks to delete \(journal?.deletable.count ?? 0) originals.") { return }
             case .deleting:
                 if j.deleteDeclined {
                     // Waits for "Delete N originals". Halfway through a run it goes on converting by itself if there
@@ -228,7 +237,7 @@ final class RunEngine: ObservableObject {
                         journal?.deleteDeclined = false
                         journal?.phase = .converting
                         deleteMessage = nil
-                        save()
+                        await save()
                     } else {
                         await nap(spacePollInterval)
                     }
@@ -236,7 +245,9 @@ final class RunEngine: ObservableObject {
                     await requestDelete()
                 }
             case .emptying:
-                if allEmptied(confirmed: false) {
+                let emptied = await allEmptied(confirmed: false)
+                guard journal?.phase == .emptying else { continue }   // "I've deleted them" got there first
+                if emptied {
                     endRound()
                 } else {
                     await nap(emptyPollInterval)
@@ -287,7 +298,7 @@ final class RunEngine: ObservableObject {
         func halt() async -> PassEnd? {
             if pauseRequested {
                 await flush(); await drain()
-                if !isStopping { journal?.paused = true; save(); return .paused }   // Stop here meanwhile wins
+                if !isStopping { journal?.paused = true; await save(); return .paused }   // Stop here meanwhile wins
             }
             let low = isLowOnSpace
             guard isStopping || journalFailed || low || isOffline else { return nil }
@@ -308,7 +319,7 @@ final class RunEngine: ObservableObject {
             if batch.count >= batchSize || !nextReady {
                 await flush()
                 if let end = await halt() { return end }
-                if journal!.left > 0, stopForStep(stepText(idx) + " Next: the next photo.") { await drain(); return .paused }
+                if journal!.left > 0, await stopForStep(stepText(idx) + " Next: the next photo.") { await drain(); return .paused }
             }
             if stepping { launch(k + 1) }
         }
@@ -347,7 +358,7 @@ final class RunEngine: ObservableObject {
         let started = Date()
         while true {
             if isStopping { return .enough }   // back to convertPhotos, which ends the run
-            if pauseRequested { journal?.paused = true; save(); return .paused }
+            if pauseRequested { journal?.paused = true; await save(); return .paused }
             lastFree = freeSpace()
             let enough = lastFree.map { $0 >= SpaceEstimate.continueAbove } ?? true
             if enough, !justFull { diskFull = false; needsRoom = false; return .enough }
@@ -377,7 +388,7 @@ final class RunEngine: ObservableObject {
         while true {
             await nap(connectionPollInterval)
             if isStopping { return true }
-            if pauseRequested { journal?.paused = true; save(); return false }
+            if pauseRequested { journal?.paused = true; await save(); return false }
             if isLowOnSpace { return true }
             let todo = journal!.items.indices.filter { [.pending, .backingUp, .backedUp].contains(journal!.items[$0].step) }
             guard !todo.isEmpty else { connectionErrors = 0; return true }
@@ -390,20 +401,20 @@ final class RunEngine: ObservableObject {
     /// This round's originals are gone from Recently Deleted, or there was nothing to delete: the run goes on
     /// converting if photos are left (0021 item 4), and is done otherwise.
     private func endRound() {
+        change { j in for i in j.items.indices where j.items[i].originalDeleted { j.items[i].emptied = true } }
         guard let j = journal else { return }
-        for i in j.items.indices where j.items[i].originalDeleted { journal!.items[i].emptied = true }
         emptyMessage = nil
         guard j.willConvertMore else { complete(); return }
         needsRoom = true
         journal?.phase = .converting
-        save()
+        saveSoon()
     }
 
     /// In step mode, stops the run here and says what happened and what's next.
-    private func stopForStep(_ what: String) -> Bool {
+    private func stopForStep(_ what: String) async -> Bool {
         guard journal?.stepMode == true else { return false }
         journal?.paused = true
-        save()
+        await save()
         stoppedAt = what
         return true
     }
@@ -425,10 +436,10 @@ final class RunEngine: ObservableObject {
         return (dir, dir.appendingPathComponent("\(idx)-\(item.rawFilename)"), dir.appendingPathComponent("\(idx)-\(item.copyFilename)"))
     }
 
-    private func set(_ idx: Int, _ change: (inout RunJournal.Item) -> Void) {
+    private func set(_ idx: Int, _ change: (inout RunJournal.Item) -> Void) async {
         guard journal != nil else { return }
         change(&journal!.items[idx])
-        save()
+        await save()
     }
 
     /// Removes a photo's RAW backup and HEIC.
@@ -447,70 +458,71 @@ final class RunEngine: ObservableObject {
         try? FileManager.default.createDirectory(at: p.dir, withIntermediateDirectories: true)
         let item = j.items[idx]
         let fm = FileManager.default
-        if item.copyID == nil, item.step != .creating, store.keptIDs()?.contains(item.originalID) == true {
-            set(idx) { $0.step = .failed; $0.failure = Self.keptReason }
+        let store = store
+        if item.copyID == nil, item.step != .creating, await offMain({ store.keptIDs()?.contains(item.originalID) == true }) {
+            await set(idx) { $0.step = .failed; $0.failure = Self.keptReason }
             cleanUp(idx)
             return
         }
         do {
             // An interrupted add to Photos: adopt the copy it made, or make it again. Never two copies.
             if journal!.items[idx].step == .creating {
-                if let found = store.findCopy(of: item.originalID, filename: item.copyFilename) {
-                    set(idx) { $0.copyID = found; $0.step = .created }
+                if let found = await offMain({ store.findCopy(of: item.originalID, filename: item.copyFilename) }) {
+                    await set(idx) { $0.copyID = found; $0.step = .created }
                     return
                 }
-                set(idx) { $0.step = .backedUp }
+                await set(idx) { $0.step = .backedUp }
             }
             if [.pending, .backingUp].contains(journal!.items[idx].step) || (journal!.items[idx].step == .backedUp && !fm.fileExists(atPath: p.raw.path)) {
-                set(idx) { $0.step = .backingUp }
+                await set(idx) { $0.step = .backingUp }
                 try await store.exportRAW(of: item.originalID, to: p.raw)
-                let needs = store.needsScriptMetadata(item.originalID)
-                set(idx) { $0.step = .backedUp; $0.needsScriptMetadata = needs }
+                let needs = await offMain { store.needsScriptMetadata(item.originalID) }
+                await set(idx) { $0.step = .backedUp; $0.needsScriptMetadata = needs }
             }
-            if journal!.items[idx].step == .rendered && !fm.fileExists(atPath: p.heic.path) { set(idx) { $0.step = .backedUp } }
+            if journal!.items[idx].step == .rendered && !fm.fileExists(atPath: p.heic.path) { await set(idx) { $0.step = .backedUp } }
             if journal!.items[idx].step == .backedUp {
                 if !fm.fileExists(atPath: p.raw.path) { try await store.exportRAW(of: item.originalID, to: p.raw) }
                 // How the original is now, before its copy is made: an edit after this keeps it from being deleted, and
                 // one made since Convert goes into the copy (0021 item 8).
-                let edits = store.editState(of: item.originalID)
-                set(idx) { $0.editState = edits; if let edits { $0.hasEdits = edits.edited } }
+                let edits = await offMain { store.editState(of: item.originalID) }
+                await set(idx) { $0.editState = edits; if let edits { $0.hasEdits = edits.edited } }
                 let q = journal!.quality
-                let heic = p.heic, raw = p.raw, capturedAt = item.creationDate
+                let heic = p.heic, raw = p.raw, capturedAt = item.creationDate, renderRAW = renderRAW
                 if journal!.items[idx].hasEdits {
                     let edit = p.dir.appendingPathComponent("\(idx)-edit")
                     try await store.exportRenderedEdit(of: item.originalID, to: edit)
                     try await Task.detached(priority: .userInitiated) { try Renderer.encodeRenderedEdit(edit, quality: q, capturedAt: capturedAt, to: heic) }.value
                 } else {
-                    try await Task.detached(priority: .userInitiated) { try Renderer.renderRAW(raw, quality: q, capturedAt: capturedAt, to: heic) }.value
+                    try await Task.detached(priority: .userInitiated) { try renderRAW(raw, q, capturedAt, heic) }.value
                 }
-                set(idx) { $0.step = .rendered }
+                await set(idx) { $0.step = .rendered }
             }
             connectionErrors = 0
         } catch {
-            failed(idx, error, retryFrom: .pending)
+            await failed(idx, error, retryFrom: .pending)
             cleanUp(idx)
         }
     }
 
     /// What an error means for its photo (S4 #6, #12, #13): a full disk and a dropped connection aren't the photo's
     /// fault, so it is tried again from `step`; anything else skips it.
-    private func failed(_ idx: Int, _ error: Error, retryFrom step: RunJournal.Step) {
+    private func failed(_ idx: Int, _ error: Error, retryFrom step: RunJournal.Step) async {
         // A render that fails on a nearly full disk doesn't always say why.
         if Self.isOutOfSpace(error) || freeSpace().map({ $0 < SpaceEstimate.stopBelow }) == true {
             diskFull = true
-            set(idx) { $0.step = step }
+            await set(idx) { $0.step = step }
         } else if Self.isConnectionProblem(error) {
             connectionErrors += 1
             // The third in a row looks like the connection, not the photo: the run waits, and that try doesn't count.
             let tries = (journal?.items[idx].tries ?? 0) + (probing || isOffline ? 0 : 1)
-            set(idx) {
+            await set(idx) {
                 $0.tries = tries
                 $0.step = tries >= Self.maxTries ? .failed : step
                 $0.failure = tries >= Self.maxTries ? Self.reason(error) : nil
             }
         } else {
             connectionErrors = 0
-            set(idx) { $0.step = .failed; $0.failure = Self.reason(error) }
+            await set(idx) { $0.step = .failed; $0.failure = Self.reason(error) }
         }
     }
 
@@ -522,7 +534,7 @@ final class RunEngine: ObservableObject {
         let toCreate = idxs.filter { journal!.items[$0].step == .rendered }
         if !toCreate.isEmpty {
             for i in toCreate { journal!.items[i].step = .creating }
-            save()
+            await save()
             let requests = toCreate.compactMap { i -> CopyRequest? in
                 guard let p = paths(i) else { return nil }
                 let it = journal!.items[i]
@@ -539,7 +551,7 @@ final class RunEngine: ObservableObject {
                 if id == nil {
                     do { id = try await store.createCopy(of: requests[n].originalID, file: requests[n].file, filename: requests[n].filename) }
                     catch {
-                        failed(i, error, retryFrom: .rendered)
+                        await failed(i, error, retryFrom: .rendered)
                         if journal!.items[i].step == .failed { cleanUp(i) }
                         continue
                     }
@@ -550,18 +562,19 @@ final class RunEngine: ObservableObject {
                 journal!.items[i].step = .created
             }
             journal!.lastCopyAt = Date()
-            save()
+            await save()
         }
         for i in idxs where journal!.items[i].step == .created {
             guard let copyID = journal!.items[i].copyID else { continue }
             fullInARow = 0
             let it = journal!.items[i]
             if it.needsScriptMetadata { store.copyScriptMetadata(from: it.originalID, to: copyID) }
-            let problems = store.check(copyID: copyID, against: it.originalID)
+            let store = store
+            let problems = await offMain { store.check(copyID: copyID, against: it.originalID) }
             if problems.isEmpty {
-                set(i) { $0.step = .checked }
+                await set(i) { $0.step = .checked }
             } else {
-                set(i) { $0.step = .failed; $0.failure = problems.joined(separator: "; ") }
+                await set(i) { $0.step = .failed; $0.failure = problems.joined(separator: "; ") }
             }
             cleanUp(i)
         }
@@ -569,7 +582,7 @@ final class RunEngine: ObservableObject {
 
     /// Why an original can't be deleted: its copy doesn't pass the check, or it was edited after the copy was made
     /// (S5 #4). Empty when it can.
-    private func whyKept(_ it: RunJournal.Item) -> [String] {
+    private nonisolated static func whyKept(_ it: RunJournal.Item, _ store: PhotoStore) -> [String] {
         guard let copyID = it.copyID else { return ["The copy is missing"] }
         var problems = store.check(copyID: copyID, against: it.originalID)
         if let now = store.editState(of: it.originalID),
@@ -579,66 +592,92 @@ final class RunEngine: ObservableObject {
         return problems
     }
 
-    /// The check again, after the last copy, so anything that changed during the run is caught (S5 #2, 0017).
-    private func secondCheck() {
-        guard let j = journal else { return }
-        for idx in j.items.indices where j.items[idx].step == .checked && !j.items[idx].secondCheckPassed {
+    /// `whyKept` for each of these photos, without holding up the window: thousands of them take minutes.
+    private func checkAll(_ idxs: [Int], _ j: RunJournal) async -> [Int: [String]] {
+        let store = store
+        var out: [Int: [String]] = [:]
+        for idx in idxs {
             let it = j.items[idx]
-            let problems = whyKept(it)
-            if problems.isEmpty {
-                journal!.items[idx].secondCheckPassed = true
-            } else {
-                journal!.items[idx].step = .failed
-                journal!.items[idx].failure = problems.joined(separator: "; ")
+            out[idx] = await offMain { Self.whyKept(it, store) }
+        }
+        return out
+    }
+
+    /// Changes the journal in one go. Changing a long run's photos one by one copies the whole list each time.
+    private func change(_ edit: (inout RunJournal) -> Void) {
+        guard var j = journal else { return }
+        edit(&j)
+        journal = j
+    }
+
+    /// The check again, after the last copy, so anything that changed during the run is caught (S5 #2, 0017).
+    private func secondCheck() async {
+        guard let j = journal else { return }
+        let found = await checkAll(j.items.indices.filter { j.items[$0].step == .checked && !j.items[$0].secondCheckPassed }, j)
+        change { j in
+            for (idx, problems) in found {
+                if problems.isEmpty {
+                    j.items[idx].secondCheckPassed = true
+                } else {
+                    j.items[idx].step = .failed
+                    j.items[idx].failure = problems.joined(separator: "; ")
+                }
             }
         }
-        save()
+        await save()
     }
 
     /// "Delete N originals" can wait for hours after the second check, and a copy can be deleted in Photos meanwhile.
     /// An original still in the library is only offered if its copy passes now (0004 item 2).
-    private func recheckBeforeDelete() {
+    private func recheckBeforeDelete() async {
         guard let j = journal else { return }
-        let presence = store.presence(of: j.deletable.map(\.originalID))
-        for idx in j.items.indices where presence[j.items[idx].originalID] == .inLibrary {
-            let it = j.items[idx]
-            let problems = whyKept(it)
-            guard !problems.isEmpty else { continue }
-            journal!.items[idx].step = .failed
-            journal!.items[idx].failure = problems.joined(separator: "; ")
+        let store = store
+        let presence = await offMain { store.presence(of: j.deletable.map(\.originalID)) }
+        let found = await checkAll(j.items.indices.filter { presence[j.items[$0].originalID] == .inLibrary }, j)
+        change { j in
+            for (idx, problems) in found where !problems.isEmpty {
+                j.items[idx].step = .failed
+                j.items[idx].failure = problems.joined(separator: "; ")
+            }
         }
-        save()
+        await save()
     }
 
     static let keptReason = "In your “\(KeepAlbum.title)” album, so it’s kept"
 
     /// A photo can join the keep album after its copy was made. Its original is never offered for deletion.
-    private func dropKept() {
-        guard let j = journal, let kept = store.keptIDs() else { return }
-        for idx in j.items.indices where !j.items[idx].originalDeleted && kept.contains(j.items[idx].originalID) {
-            journal!.items[idx].step = .failed
-            journal!.items[idx].failure = Self.keptReason
+    private func dropKept() async {
+        let store = store
+        guard let kept = await offMain({ store.keptIDs() }) else { return }
+        change { j in
+            for idx in j.items.indices where !j.items[idx].originalDeleted && kept.contains(j.items[idx].originalID) {
+                j.items[idx].step = .failed
+                j.items[idx].failure = Self.keptReason
+            }
         }
-        save()
+        await save()
     }
 
     /// Asks once per round, at once, for every checked original. macOS's dialog is the only confirmation (S6 #1).
     private func requestDelete() async {
         let unattended = !ownerIsHere
         ownerIsHere = false
-        dropKept()
-        recheckBeforeDelete()
+        checkingBeforeDelete = true
+        // The keep album last: the check takes minutes on a long run, and a photo can join the album meanwhile.
+        await recheckBeforeDelete()
+        await dropKept()
+        checkingBeforeDelete = false
         guard let j = journal else { return }
         let ids = j.deletable.map(\.originalID)
         guard !ids.isEmpty else {
-            if j.inRecentlyDeleted.isEmpty { endRound() } else { journal?.phase = .emptying; save() }
+            if j.inRecentlyDeleted.isEmpty { endRound() } else { journal?.phase = .emptying; await save() }
             return
         }
         if unattended, j.stepMode != true { onDeleteDialog?(ids.count) }
         do {
             try await store.delete(ids)
             let set = Set(ids)
-            for i in journal!.items.indices where set.contains(journal!.items[i].originalID) { journal!.items[i].originalDeleted = true }
+            change { j in for i in j.items.indices where set.contains(j.items[i].originalID) { j.items[i].originalDeleted = true } }
             journal?.deletedAt = Date()
             journal?.deleteDeclined = false
             journal?.phase = .emptying
@@ -650,24 +689,28 @@ final class RunEngine: ObservableObject {
             journal?.deleteDeclined = true
             deleteMessage = error.localizedDescription
         }
-        save()
+        await save()
     }
 
     /// Whether every deleted original has left Recently Deleted. When this macOS can't see into Recently Deleted,
     /// only the owner's "I've deleted them" can say so.
-    private func allEmptied(confirmed: Bool) -> Bool {
+    private func allEmptied(confirmed: Bool) async -> Bool {
         guard let j = journal else { return false }
-        let p = store.presence(of: j.inRecentlyDeleted.map(\.originalID)).values
+        let store = store
+        let p = await offMain { store.presence(of: j.inRecentlyDeleted.map(\.originalID)) }.values
         return p.allSatisfy { $0 == .gone || (confirmed && $0 == .goneOrRecentlyDeleted) }
     }
 
     /// "I've deleted them" (S6 #3): checks the originals are gone, or says how many are still there.
-    func confirmEmptied() {
+    func confirmEmptied() async {
         guard let j = journal, j.phase == .emptying else { return }
-        let p = store.presence(of: j.inRecentlyDeleted.map(\.originalID)).values
+        let store = store
+        let p = await offMain { store.presence(of: j.inRecentlyDeleted.map(\.originalID)) }.values
         let waiting = p.filter { $0 == .recentlyDeleted }.count
         let back = p.filter { $0 == .inLibrary }.count
-        if allEmptied(confirmed: true) {
+        let emptied = await allEmptied(confirmed: true)
+        guard journal?.phase == .emptying else { return }   // the run noticed by itself meanwhile
+        if emptied {
             endRound()
             if journal?.phase == .converting { journal?.paused = false; drive(); wake() }
         } else if back > 0 {
@@ -680,7 +723,7 @@ final class RunEngine: ObservableObject {
     private func complete() {
         journal?.phase = .done
         journal?.doneAt = Date()
-        save()
+        saveSoon()
         finished = journal
     }
 
@@ -689,7 +732,7 @@ final class RunEngine: ObservableObject {
     func finish() {
         if let j = journal {
             checkNextDay(j, j.deletedOriginals)
-            journals.archive(j)
+            journals.archiveSoon(j)
             try? FileManager.default.removeItem(at: workDir(j))
         }
         journals.remove()
@@ -720,14 +763,17 @@ final class RunEngine: ObservableObject {
     /// they were. If originals are in Recently Deleted, they must be recovered in Photos first. Photos from an earlier
     /// round, whose originals are gone for good, keep their copies: those are all that's left of them.
     func undo() async -> UndoOutcome {
-        guard let j = journal, !isDriving else { return .failed("The run is still going") }
-        let presence = store.presence(of: j.items.map(\.originalID))
+        guard let j = journal, !isDriving, !undoing else { return .failed("The run is still going") }
+        undoing = true
+        defer { undoing = false }
+        let store = store
+        let presence = await offMain { store.presence(of: j.items.map(\.originalID)) }
         let missing = j.inRecentlyDeleted.filter { presence[$0.originalID] != .inLibrary }.count
         if missing > 0 { return .needsRecovery(originals: missing) }
         // Never the copy of an original that is no longer in the library, however it left.
         var copies = j.items.filter { presence[$0.originalID] == .inLibrary }.compactMap(\.copyID)
         for it in j.items where it.step == .creating && it.copyID == nil {
-            if let found = store.findCopy(of: it.originalID, filename: it.copyFilename) { copies.append(found) }
+            if let found = await offMain({ store.findCopy(of: it.originalID, filename: it.copyFilename) }) { copies.append(found) }
         }
         if copies.isEmpty { discard(); return .undone(copies: 0) }
         do {
@@ -744,7 +790,7 @@ final class RunEngine: ObservableObject {
     private func discard() {
         if let j = journal {
             checkNextDay(j, j.emptied)
-            journals.archive(j)
+            journals.archiveSoon(j)
             try? FileManager.default.removeItem(at: workDir(j))
         }
         journals.remove()
@@ -753,13 +799,26 @@ final class RunEngine: ObservableObject {
 
     // MARK: -
 
-    private func save() {
+    /// Writes the journal and returns once it is on disk. A step never goes on before that (0008 item 2).
+    private func save() async {
         guard let j = journal else { return }
-        do { try journals.save(j) } catch {
-            // On a full disk the run must not go on without its journal (0008): pause at the next photo.
-            NSLog("RAW Merger: journal not saved: \(error)")
-            journalFailed = true
+        let store = journals
+        let failure: Error? = await withCheckedContinuation { c in store.enqueue(j) { c.resume(returning: $0) } }
+        if let failure { saveFailed(failure) }
+    }
+
+    /// Writes the journal without waiting, for buttons. The next step's `save` waits for this one too.
+    private func saveSoon() {
+        guard let j = journal else { return }
+        journals.enqueue(j) { [weak self] failure in
+            if let failure { Task { @MainActor in self?.saveFailed(failure) } }
         }
+    }
+
+    /// On a full disk the run must not go on without its journal (0008): pause at the next photo.
+    private func saveFailed(_ error: Error) {
+        NSLog("RAW Merger: journal not saved: \(error)")
+        journalFailed = true
     }
 
     /// The message, plus the error's domain and code, so a skip can be traced from the journal afterwards.

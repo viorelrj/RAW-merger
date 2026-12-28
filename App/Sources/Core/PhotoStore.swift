@@ -38,6 +38,14 @@ protocol PhotoStore: AnyObject {
     func createKeepAlbum() async throws
 }
 
+/// Runs something slow away from the main thread, one at a time, and waits for it without freezing the window. Every
+/// lookup in Photos blocks until Photos answers (6 to 25 ms per photo in the owner's library), so a run, a check or a
+/// scan must never do them on the main thread.
+private let photosQueue = DispatchQueue(label: "RAW Merger Photos lookups", qos: .userInitiated)
+func offMain<T>(on queue: DispatchQueue? = nil, _ work: @escaping () -> T) async -> T {
+    await withCheckedContinuation { c in (queue ?? photosQueue).async { c.resume(returning: work()) } }
+}
+
 struct CopyRequest { let originalID: String; let file: URL; let filename: String }
 
 extension PhotoStore {
