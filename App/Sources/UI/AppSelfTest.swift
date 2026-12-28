@@ -10,7 +10,7 @@ enum AppSelfTest {
     private static var lines: [String] = []
     private static var failures = 0
 
-    private static func expect(_ ok: Bool, _ what: String) {
+    static func expect(_ ok: Bool, _ what: String) {
         lines.append((ok ? "ok    " : "FAIL  ") + what)
         if !ok { failures += 1 }
         try? lines.joined(separator: "\n").write(to: LaunchArgs.outputDir.appendingPathComponent("app-selftest.partial.txt"), atomically: true, encoding: .utf8)
@@ -30,6 +30,7 @@ enum AppSelfTest {
         let samples = sampleFiles(outputDir)
         render(samples, tmp)
         await engine(samples, tmp)
+        await continuous(samples, tmp)
         await bar(tmp)
         await keep(samples, tmp)
         try? FileManager.default.removeItem(at: tmp)
@@ -113,7 +114,9 @@ enum AppSelfTest {
         expect(s.count == 2, "estimate counts the photos")
         expect(s.iCloudNeeded == 2 * copy, "iCloud needed is the copies' size")
         expect(s.freed == 28_000_000 + 20_000_000 - 2 * copy, "freed is originals minus copies")
-        expect(s.macNeeded > s.iCloudNeeded, "Mac needs room for downloads too")
+        expect(SpaceEstimate.timeText(photos: 10) == "About a minute" && SpaceEstimate.timeText(photos: 700) == "About 25 min"
+               && SpaceEstimate.timeText(photos: 1680) == "About 1 h" && SpaceEstimate.timeText(photos: 3200) == "About 1 h 50 min",
+               "the bar says about how long the run takes")
         expect(SpaceEstimate.copyBytes(item("x"), quality: 60) < SpaceEstimate.copyBytes(item("x"), quality: 100), "lower quality, smaller copy")
         let groups = LibraryIndex.group([item("a", date: Date(timeIntervalSince1970: 1_680_000_000)),
                                          item("b", date: Date(timeIntervalSince1970: 1_679_000_000)),
@@ -299,6 +302,12 @@ enum AppSelfTest {
         let e = RunEngine(store: store, journals: JournalStore(url: dir.appendingPathComponent("run.json")),
                           workRoot: dir.appendingPathComponent("Backup"), nextDay: nd)
         e.emptyPollInterval = 0.01
+        // Never this Mac's real numbers or minutes.
+        e.freeSpace = { 50_000_000_000 }
+        e.clearableSpace = { 50_000_000_000 }
+        e.clearTime = 0.2
+        e.spacePollInterval = 0.02
+        e.connectionPollInterval = 0.02
         return e
     }
 
@@ -310,6 +319,7 @@ enum AppSelfTest {
         store.sampleRAW = raw
         store.sampleEdit = samples.edit
         for id in ["a", "b", "c", "d"] { store.addOriginal(id) }
+        if samples.edit != nil { store.edits["d"] = 1 }
         store.photos["a"]?.favorite = true
         store.failExport = ["b"]
         store.relinkRAW = ["c"]
@@ -435,37 +445,6 @@ enum AppSelfTest {
         expect(e6.journal?.items.first { $0.originalID == "g" }?.step == .failed, "and it is counted as skipped")
         e6.pause(); await waitIdle(e6)
 
-        // 0018 item 7: low on space pauses the run instead of failing photos, and Continue goes on.
-        let dir7 = tmp.appendingPathComponent("run7")
-        let s7 = FakePhotoStore(); s7.sampleRAW = raw
-        for id in ["l1", "l2", "l3"] { s7.addOriginal(id) }
-        let e7 = makeEngine(s7, dir7)
-        var free7: Int64 = 500_000_000
-        e7.freeSpace = { free7 }
-        e7.start([item("l1"), item("l2"), item("l3")], quality: 90)
-        await waitIdle(e7)
-        expect(e7.lowSpace && e7.journal?.paused == true && e7.journal?.skipped == 0 && s7.createCalls == 0,
-               "under 1 GB free the run pauses before a photo, and nothing is skipped")
-        free7 = 50_000_000_000
-        e7.resume()
-        await waitIdle(e7, until: { $0.journal?.phase == .emptying || $0.journal?.phase == .deleting })
-        e7.pause(); await waitIdle(e7)
-        expect(!e7.lowSpace && e7.journal?.converted == 3, "Continue converts the rest once there is room")
-        // An out-of-space error on one photo pauses the run too; the photo isn't marked skipped.
-        let dir8 = tmp.appendingPathComponent("run8")
-        let s8 = FakePhotoStore(); s8.sampleRAW = raw
-        for id in ["o1", "o2"] { s8.addOriginal(id) }
-        s8.outOfSpaceOnExport = ["o1"]
-        let e8 = makeEngine(s8, dir8)
-        e8.freeSpace = { 50_000_000_000 }
-        e8.start([item("o1"), item("o2")], quality: 90)
-        await waitIdle(e8)
-        expect(e8.lowSpace && e8.journal?.items.first { $0.originalID == "o1" }?.step == .pending && e8.journal?.skipped == 0,
-               "a full disk during a photo pauses the run, and the photo waits for Continue")
-        expect(RunEngine.isOutOfSpace(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError))
-               && RunEngine.isOutOfSpace(NSError(domain: "X", code: 1, userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))]))
-               && !RunEngine.isOutOfSpace(PhotoStoreError.missing), "out-of-space errors are recognised, others aren't")
-
         // Pause stops after the current photo.
         let dir3 = tmp.appendingPathComponent("run3")
         let s3 = FakePhotoStore(); s3.sampleRAW = raw
@@ -558,35 +537,34 @@ enum AppSelfTest {
     static func bar(_ tmp: URL) async {
         let barDefaults = scratchDefaults()
         let app = AppModel(store: FakePhotoStore(), root: tmp.appendingPathComponent("app"), defaults: barDefaults)
-        // 0018: no fixed limit; a run is what fits on this Mac, oldest first.
+        // 0021: the whole selection, oldest first, whatever space this Mac has.
         let base = Date(timeIntervalSince1970: 1_600_000_000)
         app.library.show((0..<1200).map { item("i\($0)", date: base.addingTimeInterval(Double($0) * 3600)) })
         app.selection.toggleGroup(app.order)
-        let one = SpaceEstimate.copyBytes(item("x"), quality: AppModel.quality)
-        let all = app.bar(macFree: 1 << 40)
-        expect(all.blocked == nil && all.allFit && all.fitting.count == 1200, "1,200 photos can start when they fit (no 500 limit)")
-        let room = SpaceEstimate.reserve + one * 300 + one / 2
-        let some = app.bar(macFree: room)
-        expect(some.fitting.count == 300 && !some.allFit && some.blocked == nil, "only as many as fit, with 2 GB kept free")
-        expect(Set(some.fitting.map(\.id)) == Set((0..<300).map { "i\($0)" }), "the photos that fit are the oldest selected")
-        expect(some.summary.count == 300, "the savings cover only the photos that fit")
-        let none = app.bar(macFree: SpaceEstimate.reserve)
-        expect(none.noneFit && none.neededForOne == one + SpaceEstimate.reserve, "none fit: the bar says how much one photo needs")
+        let all = app.bar()
+        expect(all.blocked == nil && all.selected == 1200 && all.summary.count == 1200, "1,200 photos can start, and the bar counts them all")
         app.refreshKept()
         barDefaults.set(true, forKey: "keepNothing")
-        app.convert(macFree: room)
-        expect(app.engine.journal?.total == 300, "Convert N starts a run of the N that fit")
-        expect(app.selection.count == 900 && !app.selection.contains("i0") && app.selection.contains("i1199"), "the rest stay selected")
+        app.engine.freeSpace = { 0 }   // nothing is converted here, and it must start anyway
+        app.engine.clearableSpace = { 0 }
+        app.convert()
+        expect(app.engine.journal?.items.map(\.originalID) == (0..<1200).map { "i\($0)" }, "Convert starts a run of every selected photo, oldest first")
+        expect(app.selection.count == 0, "nothing stays selected")
         app.engine.pause()
         for _ in 0..<200 { if !app.engine.isDriving { break }; try? await Task.sleep(for: .milliseconds(20)) }
-        _ = await app.engine.undo()
+        // Stop here before anything was converted: Done selects them all again (S4 #15).
+        app.engine.stopHere()
+        for _ in 0..<200 { if app.engine.finished != nil { break }; try? await Task.sleep(for: .milliseconds(20)) }
+        expect(app.engine.finished?.left == 1200 && app.engine.finished?.copiesMade == 0, "Stop here before the first photo ends the run with nothing converted")
+        app.doneWithRun()
+        expect(app.selection.count == 1200 && app.engine.journal == nil, "the photos a stopped run didn't convert are selected again")
         app.selection.clear()
         app.selection.toggleGroup(Array(app.order.prefix(10)))
-        expect(app.bar(macFree: 1 << 40).blocked == nil, "10 photos can start")
+        expect(app.bar().blocked == nil, "10 photos can start")
         app.library.show([item("s1", shared: true), item("s2")])
         expect(app.order == ["s2"], "Shared Library photos are not shown")
         app.library.show([item("u1", shared: nil)])
         app.selection.toggleGroup(app.order)
-        expect(app.bar(macFree: 1 << 40).blocked?.contains("Shared Library") == true, "converting is off when the Shared Library flag is unknown")
+        expect(app.bar().blocked?.contains("Shared Library") == true, "converting is off when the Shared Library flag is unknown")
     }
 }

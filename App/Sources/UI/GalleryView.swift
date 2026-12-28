@@ -271,13 +271,9 @@ struct SelectionBar: View {
                 lines(bar, s)
             }
             .fixedSize()
-            if bar.noneFit && bar.blocked == nil {
-                Button("Storage Settings…") { AppModel.openStorageSettings() }.prominentAction()
-            } else {
-                Button(bar.allFit ? "Convert" : "Convert \(bar.fitting.count.countText)") { app.convert() }
-                    .prominentAction()
-                    .disabled(bar.blocked != nil)
-            }
+            Button("Convert") { app.convert() }
+                .prominentAction()
+                .disabled(bar.blocked != nil)
         }
         .padding(.leading, 20)
         .padding(.trailing, 8)
@@ -285,32 +281,15 @@ struct SelectionBar: View {
         .floatingGlass(Capsule())
     }
 
-    /// Everything fits: as before. Some fit: how many, what they free, the Mac's free space (0018 item 3). None fit:
-    /// how much is free and needed (item 6).
+    /// How many, what they free, how long it takes and what iCloud needs meanwhile (S2 #5, 0021 item 1).
     @ViewBuilder private func lines(_ bar: AppModel.Bar, _ s: SpaceEstimate.Summary) -> some View {
-        let free = bar.macFree.map { $0.bytesText } ?? "–"
-        if bar.noneFit {
-            Text("\(bar.selected.countText) selected").bold().font(.system(size: 13))
-            Text(bar.blocked ?? "Needs \(bar.neededForOne.bytesText) free on this Mac; \(free) is free.")
-                .font(.system(size: 11)).foregroundStyle(.orange)
-        } else if bar.allFit {
-            (Text("\(bar.selected.countText) selected").bold() + Text(" · frees about \(max(s.freed, 0).bytesText)"))
-                .font(.system(size: 13))
-            if let reason = bar.blocked {
-                Text(reason).font(.system(size: 11)).foregroundStyle(.orange)
-            } else {
-                Text("Needs \(s.iCloudNeeded.bytesText) in iCloud and \(s.macNeeded.bytesText) on this Mac until you’re done")
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
-            }
+        (Text("\(bar.selected.countText) selected").bold() + Text(" · frees about \(max(s.freed, 0).bytesText)"))
+            .font(.system(size: 13))
+        if let reason = bar.blocked {
+            Text(reason).font(.system(size: 11)).foregroundStyle(.orange)
         } else {
-            (Text("\(bar.selected.countText) selected").bold() + Text(" · \(bar.fitting.count.countText) fit now"))
-                .font(.system(size: 13))
-            if let reason = bar.blocked {
-                Text(reason).font(.system(size: 11)).foregroundStyle(.orange)
-            } else {
-                Text("Frees about \(max(s.freed, 0).bytesText). This Mac has \(free) free. The rest stay selected.")
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
-            }
+            Text("\(SpaceEstimate.timeText(photos: bar.selected)). Adds \(s.iCloudNeeded.bytesText) to iCloud until you empty Recently Deleted")
+                .font(.system(size: 11)).foregroundStyle(.secondary)
         }
     }
 }
@@ -344,11 +323,13 @@ struct Banner: View {
     }
 
     private func detail(_ j: RunJournal) -> String {
+        let deleted = j.deletedOriginals.count
+        let originals = deleted == 0 ? "Originals untouched." : "\(deleted) \(deleted == 1 ? "original" : "originals") deleted."
         switch j.phase {
-        case .converting: return "\(j.converted) of \(j.total) converted. Originals untouched."
-        case .checking: return "All converted, not yet checked. Originals untouched."
+        case .converting: return "\(j.converted) of \(j.total) converted. \(originals)"
+        case .checking: return "\(j.converted) of \(j.total) converted, not yet checked. \(originals)"
         case .deleting: return "\(j.deletable.count) checked. Originals not deleted yet."
-        case .emptying: return "\(j.deletedOriginals.count) originals are in Recently Deleted."
+        case .emptying: return "\(j.inRecentlyDeleted.count) originals are in Recently Deleted."
         case .done: return ""
         }
     }

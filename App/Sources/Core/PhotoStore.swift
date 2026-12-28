@@ -25,6 +25,8 @@ protocol PhotoStore: AnyObject {
     func copyScriptMetadata(from originalID: String, to copyID: String)
     /// The check (glossary): problems found with a copy, empty when it passes.
     func check(copyID: String, against originalID: String) -> [String]
+    /// Whether the original has edits now, and how big they are; nil when it's no longer in the library.
+    func editState(of originalID: String) -> EditState?
     /// Asks to move photos to Recently Deleted. macOS shows its own confirmation; throws `PhotoStoreError.declined`
     /// when it is cancelled.
     func delete(_ ids: [String]) async throws
@@ -90,9 +92,13 @@ final class PhotoKitStore: PhotoStore {
 
     func exportRenderedEdit(of originalID: String, to url: URL) async throws {
         guard let a = asset(originalID) else { throw PhotoStoreError.missing }
-        let src: URL? = await withCheckedContinuation { cont in
+        // Photos' own error is passed on, so a dropped connection isn't taken for a photo that can't be converted.
+        let src: URL? = try await withCheckedThrowingContinuation { cont in
             let o = PHContentEditingInputRequestOptions(); o.isNetworkAccessAllowed = true
-            a.requestContentEditingInput(with: o) { input, _ in cont.resume(returning: input?.fullSizeImageURL) }
+            a.requestContentEditingInput(with: o) { input, info in
+                if input == nil, let e = info[PHContentEditingInputErrorKey] as? Error { cont.resume(throwing: e) }
+                else { cont.resume(returning: input?.fullSizeImageURL) }
+            }
         }
         // The content editing input of an edited photo is the rendered edit, never the RAW itself.
         guard let src, !ResourceKinds.isRAWFile(src) else { throw PhotoStoreError.notRendered }
@@ -203,6 +209,14 @@ final class PhotoKitStore: PhotoStore {
         if !wanted.isSubset(of: copyAlbums) { problems.append("Not in all of the original's albums") }
         if let c = ConvertedAlbum.find(), !copyAlbums.contains(c.localIdentifier) { problems.append("Not in “\(ConvertedAlbum.title)”") }
         return problems
+    }
+
+    func editState(of originalID: String) -> EditState? {
+        guard let a = asset(originalID) else { return nil }
+        let res = PHAssetResource.assetResources(for: a)
+        let edits = res.filter { $0.type == .adjustmentData || $0.type == .fullSizePhoto }
+        let sizes = edits.compactMap(PrivatePhotos.size)
+        return EditState(edited: ResourceKinds.isEdited(res), bytes: sizes.count == edits.count ? sizes.reduce(0, +) : nil)
     }
 
     private static func albumIDs(_ a: PHAsset, addableOnly: Bool = false) -> Set<String> {

@@ -4,6 +4,7 @@
 - **Area:** product, design, safety
 - **Supersedes:** 0018 (and changes 0017 item 1)
 - **Build:** #63
+- **Extended by:** [0022](0022-stop-here.md) (item 7: Stop here, also while converting)
 
 ## Context
 

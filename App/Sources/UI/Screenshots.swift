@@ -46,6 +46,37 @@ enum Screenshots {
         // M6 Progress: converting, checking, delete declined, empty Recently Deleted, done.
         app.showingRun = true
         await shoot("4-progress-converting", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
+
+        // Stop here pressed; low on space halfway, after Don't Allow and while emptying; no connection (0021, 0022).
+        app.engine.show(unfinished, secondsLeft: 480, driving: true)
+        await shoot("14-progress-converting-running", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
+        var stopping = unfinished
+        stopping.stopped = true
+        app.engine.show(stopping, driving: true)
+        await shoot("15-progress-stopping", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
+        app.engine.show(RunJournal(items: fakeItems, quality: 90), driving: true, waiting: .space, free: 1_400_000_000)
+        await shoot("16-progress-waiting-for-space", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
+        app.engine.show(unfinished, driving: true, waiting: .connection)
+        await shoot("17-progress-waiting-for-connection", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
+        var round = unfinished
+        for i in 0..<188 { round.items[i].copyBytes = 3_700_000; round.items[i].secondCheckPassed = true }
+        round.phase = .deleting; round.deleteDeclined = true
+        app.engine.show(round, driving: true, free: 1_400_000_000)
+        await shoot("18-progress-round-declined", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
+        round.stopped = true
+        app.engine.show(round)
+        await shoot("19-progress-stopped-declined", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
+        round.stopped = nil; round.deleteDeclined = false; round.phase = .emptying
+        for i in 0..<188 { round.items[i].originalDeleted = true }
+        app.engine.show(round, driving: true)
+        await shoot("20-progress-round-emptying", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
+        round.stopped = true
+        app.engine.show(round, driving: true)
+        await shoot("21-progress-stopped-emptying", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
+        round.phase = .done
+        app.engine.show(round, finished: round)
+        await shoot("22-progress-stopped-done", RunView(app: app).background(Color(nsColor: .windowBackgroundColor)))
+
         var j = unfinished
         for i in 0..<412 {
             j.items[i].copyID = "c\(i)"; j.items[i].copyBytes = 3_700_000

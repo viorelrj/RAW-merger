@@ -45,19 +45,21 @@ struct RunView: View {
 
     private func convertMeta(_ j: RunJournal) -> String? {
         guard j.phase != .converting else { return nil }
-        return j.skipped > 0 ? "\(j.items.filter { $0.copyID != nil && $0.step != .failed }.count) converted · \(j.skipped) skipped" : "\(j.converted) converted"
+        var parts = ["\(j.converted) converted"]
+        if j.left > 0 { parts.append("\(j.left) \(j.stopped == true ? "not converted" : "to do")") }
+        if j.skipped > 0 { parts.append("\(j.skipped) skipped") }
+        return parts.joined(separator: " · ")
     }
 
     private func checkMeta(_ j: RunJournal) -> String? {
         guard Self.order.firstIndex(of: j.phase)! > 1 else { return nil }
         let ok = j.items.filter(\.secondCheckPassed).filter { $0.step == .checked }.count
-        return ok == j.total ? "All \(ok) OK" : "\(ok) OK"
+        return ok == j.total && j.left == 0 ? "All \(ok) OK" : "\(ok) OK"
     }
 
     private func deleteMeta(_ j: RunJournal) -> String? {
-        guard Self.order.firstIndex(of: j.phase)! > 2, j.anyOriginalDeleted else { return nil }
-        let n = j.deletedOriginals.count
-        return j.phase == .done ? "\(n) deleted" : "\(n) in Recently Deleted"
+        guard j.anyOriginalDeleted, j.phase != .deleting else { return nil }
+        return j.phase == .emptying ? "\(j.inRecentlyDeleted.count) in Recently Deleted" : "\(j.deletedOriginals.count) deleted"
     }
 
     // MARK: Panels
@@ -69,23 +71,46 @@ struct RunView: View {
         }
         ProgressView(value: Double(j.processed), total: Double(max(j.total, 1)))
             .accessibilityLabel("Photos converted")
-        HStack {
-            Text(convertStatus(j)).font(.system(size: 13)).foregroundStyle(.secondary)
+        Text(convertStatus(j)).font(.system(size: 13)).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 10) {
+            stopHereButton(j)
             Spacer()
-            if engine.isDriving {
-                Button(engine.isPausing ? "Pausing…" : "Pause") { engine.pause() }.secondaryAction().disabled(engine.isPausing)
+            if engine.waiting == .space {
+                Button("Storage Settings…") { AppModel.openStorageSettings() }.prominentAction()
+            } else if engine.isDriving {
+                Button(engine.isPausing ? "Pausing…" : "Pause") { engine.pause() }.secondaryAction()
+                    .disabled(engine.isPausing || engine.isStopping)
             } else {
                 Button("Continue") { engine.resume() }.prominentAction()
             }
         }
     }
 
+    /// Stop here (0022): ends the run with the photos done so far.
+    @ViewBuilder private func stopHereButton(_ j: RunJournal) -> some View {
+        if engine.canStopHere || engine.isStopping {
+            Button(engine.isStopping ? "Stopping…" : "Stop here") { engine.stopHere() }.secondaryAction()
+                .disabled(engine.isStopping)
+                .help("Converts no more photos. macOS then asks to delete the originals of the photos done so far. The rest stay as they are.")
+        }
+    }
+
     private func convertStatus(_ j: RunJournal) -> String {
+        if engine.isStopping { return "Finishing the photos in progress. Then macOS asks to delete the originals done so far." }
         var parts: [String] = []
-        if !engine.isDriving && engine.lowSpace { parts.append("Paused: this Mac is low on space. Free some space, then Continue") }
-        else if !engine.isDriving { parts.append("Paused") }
-        else if let s = engine.secondsLeft { parts.append(Self.duration(s)) }
-        else { parts.append("Starting…") }
+        let free = engine.lastFree?.bytesText ?? "too little"
+        if !engine.isDriving {
+            parts.append(engine.journalFailed ? "Paused: this Mac is low on space. Free some space, then Continue" : "Paused")
+        } else {
+            switch engine.waiting {
+            case .clearing: parts.append("Low on space: \(free) free. Giving macOS a few minutes to clear some")
+            case .space: parts.append("Waiting for space: \(free) free. Continues by itself at \(SpaceEstimate.continueAbove.bytesText)")
+            case .connection: parts.append("Waiting for the connection to iCloud. Tries again every minute")
+            case nil: parts.append(engine.secondsLeft.map(Self.duration) ?? "Starting…")
+            }
+        }
+        if j.left > 0 { parts.append("\(j.left) to do") }
         if j.skipped > 0 { parts.append("\(j.skipped) skipped") }
         return parts.joined(separator: " · ")
     }
@@ -109,7 +134,17 @@ struct RunView: View {
         if j.deleteDeclined {
             Text(engine.deleteMessage ?? "Nothing was deleted. Your originals are as they were.")
                 .font(.system(size: 13)).foregroundStyle(.secondary)
-            Button("Delete \(n) \(n == 1 ? "original" : "originals")") { engine.retryDelete() }.prominentAction()
+            if j.willConvertMore {
+                Text("Converting \(j.left) more needs room on this Mac: \(engine.lastFree?.bytesText ?? "too little") is free. It continues by itself at \(SpaceEstimate.continueAbove.bytesText).")
+                    .font(.system(size: 13)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 10) {
+                stopHereButton(j)
+                if engine.canKeepConverting {
+                    Button("Keep converting") { engine.keepConverting() }.secondaryAction()
+                }
+                Button("Delete \(n) \(n == 1 ? "original" : "originals")") { engine.retryDelete() }.prominentAction()
+            }
         } else {
             Text("Confirm in the macOS dialog. They move to Recently Deleted.")
                 .font(.system(size: 13)).foregroundStyle(.secondary)
@@ -117,10 +152,18 @@ struct RunView: View {
     }
 
     @ViewBuilder private func emptyPanel(_ j: RunJournal) -> some View {
-        let n = j.deletedOriginals.count
-        Text("In Photos, open Recently Deleted and delete the newest \(n) \(n == 1 ? "item" : "items"). That frees \(j.freedBytes.bytesText).")
+        let n = j.inRecentlyDeleted.count
+        Text("In Photos, open Recently Deleted and delete the newest \(n) \(n == 1 ? "item" : "items"). That frees \(RunJournal.freed(j.inRecentlyDeleted).bytesText).")
             .font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
+        if j.willConvertMore {
+            Text("Then it converts the \(j.left) \(j.left == 1 ? "photo" : "photos") left by itself.")
+                .font(.system(size: 13)).foregroundStyle(.secondary)
+        } else if j.stopped == true {
+            Text("You can quit now and do this later: RAW Merger remembers where it stopped.")
+                .font(.system(size: 13)).foregroundStyle(.secondary)
+        }
         HStack(spacing: 10) {
+            stopHereButton(j)
             Button("Open Photos") { AppModel.openPhotos() }.secondaryAction()
             Button("I’ve deleted them") { engine.confirmEmptied() }.prominentAction()
         }
@@ -144,6 +187,7 @@ struct RunView: View {
     private func doneNote(_ j: RunJournal) -> String {
         var s = ""
         if j.skipped > 0 { s += "\(j.skipped) \(j.skipped == 1 ? "photo was" : "photos were") skipped and kept as they were. " }
+        if j.left > 0 { s += "\(j.left) \(j.left == 1 ? "photo wasn’t" : "photos weren’t") converted: \(j.left == 1 ? "it’s" : "they’re") selected again in the gallery. " }
         if j.copiesMade > 0 { s += "The copies are in the album “\(ConvertedAlbum.title)”." }
         return s
     }

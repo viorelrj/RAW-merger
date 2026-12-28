@@ -15,6 +15,7 @@
 		4036511E4D92251AF65E2706 /* KeepAlbumSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F829BAE37244C530998E949 /* KeepAlbumSheet.swift */; };
 		5305D1F1314AFC8E78C00ECD /* TestLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B770AB7EEC41424841E388 /* TestLab.swift */; };
 		54E0D68FC65040D2AE04212F /* RAWMergerShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C9D3545EAA6CAB5A512F4801 /* RAWMergerShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5A496235B5272FEEF3BC2913 /* RunSelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF2351228CBA4157B3C047B4 /* RunSelfTest.swift */; };
 		5BA7893EF785F1A54AA284A1 /* RunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC06FA8640BC2748762A6C9 /* RunView.swift */; };
 		65DA93AAAC1EAB9A30EE37EB /* RenderLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1388B56AB0603277DA3A32FA /* RenderLab.swift */; };
 		6C0FB7B5C4FFA3C764851037 /* RAWMergerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42717615854F3D2528842515 /* RAWMergerApp.swift */; };
@@ -109,6 +110,7 @@
 		E32EB40310EBBE3D63855F71 /* LensRepair.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LensRepair.swift; sourceTree = "<group>"; };
 		E3386F1979FA482573D4BB2D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E401C0A9A5C445DFF1AA133E /* NextDayCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextDayCheck.swift; sourceTree = "<group>"; };
+		EF2351228CBA4157B3C047B4 /* RunSelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunSelfTest.swift; sourceTree = "<group>"; };
 		EF87CFA7AE128DC23DD01935 /* PairBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairBrowser.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -125,6 +127,7 @@
 				E32EB40310EBBE3D63855F71 /* LensRepair.swift */,
 				60A8B601903ABC80DBA9C615 /* LensSurvey.swift */,
 				42717615854F3D2528842515 /* RAWMergerApp.swift */,
+				EF2351228CBA4157B3C047B4 /* RunSelfTest.swift */,
 				0DC06FA8640BC2748762A6C9 /* RunView.swift */,
 				0B8CC8298855A10C5FE23DA0 /* Screenshots.swift */,
 				6056D9CE07A4CAF4766FAB84 /* SettingsView.swift */,
@@ -332,6 +335,7 @@
 				65DA93AAAC1EAB9A30EE37EB /* RenderLab.swift in Sources */,
 				7E55916B292F8D9F8AC6130E /* Renderer.swift in Sources */,
 				A0718CD87438822C4864B75D /* RunEngine.swift in Sources */,
+				5A496235B5272FEEF3BC2913 /* RunSelfTest.swift in Sources */,
 				5BA7893EF785F1A54AA284A1 /* RunView.swift in Sources */,
 				E74915F703FA96A00D46971C /* Screenshots.swift in Sources */,
 				22A89E6775B1C1DBA1849F66 /* Selection.swift in Sources */,

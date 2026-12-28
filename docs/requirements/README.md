@@ -24,11 +24,11 @@ The owner is the only user, at a Mac, with iCloud Photos on and a large library.
 | # | Story | Requirement | Build | Rests on |
 |---|---|---|---|---|
 | [S1](S01-see-what-raws-cost-me.md) | See what my RAWs cost me | Rejected (0011) | — | 0011 |
-| [S2](S02-pick-photos-to-convert.md) | Pick photos and convert them | Accepted | Partly (#8 not built, #22; 0021 not built, #63) | 0004, 0006, 0011, 0012, 0013, 0015, 0021 |
+| [S2](S02-pick-photos-to-convert.md) | Pick photos and convert them | Accepted | Partly (#8 not built, #22; 0021 written, not run on the Mac yet, #63) | 0004, 0006, 0011, 0012, 0013, 0015, 0021 |
 | [S3](S03-know-what-will-happen.md) | Know what will happen before converting | Rejected (0011) | — | 0011 |
-| [S4](S04-convert-a-batch.md) | Convert, and recover if it stops | Accepted | Partly (#10 not built, #22; 0021 not built, #63) | 0003, 0004, 0008, 0009, 0011, 0012, 0015, 0021 |
-| [S5](S05-check-the-copies.md) | Check the copies | Accepted | Partly (#4 not built, #63) | 0004, 0011, 0016, 0017, 0021 |
-| [S6](S06-free-the-space.md) | Delete the originals and free the space | Accepted | Partly (0021 not built, #63) | 0003, 0004, 0011, 0015, 0021 |
+| [S4](S04-convert-a-batch.md) | Convert, and recover if it stops | Accepted | Partly (#10 not built, #22; 0021 and 0022 written, not run on the Mac yet, #63) | 0003, 0004, 0008, 0009, 0011, 0012, 0015, 0021, 0022 |
+| [S5](S05-check-the-copies.md) | Check the copies | Accepted | Partly (#4 written, not run on the Mac yet, #63) | 0004, 0011, 0016, 0017, 0021 |
+| [S6](S06-free-the-space.md) | Delete the originals and free the space | Accepted | Partly (0021 written, not run on the Mac yet, #63) | 0003, 0004, 0011, 0015, 0021 |
 | [S7](S07-make-sure-nothing-came-back.md) | Make sure nothing came back | Accepted | Partly (#36) | 0004, 0011, 0015 |
 | [S8](S08-convert-raw-only-photos.md) | Convert RAW-only photos | Accepted | Works | 0009 |
 | [S9](S09-choose-the-quality.md) | Choose the quality | Accepted | Works | 0009, 0011 |

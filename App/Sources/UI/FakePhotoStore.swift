@@ -11,6 +11,19 @@ final class FakePhotoStore: PhotoStore {
     var failExport: Set<String> = []
     /// Exports of these fail the first time with a full-disk error.
     var outOfSpaceOnExport: Set<String> = []
+    /// Exports of these fail with Photos' network error, this many times.
+    var networkErrors: [String: Int] = [:]
+    /// Every export fails with Photos' network error.
+    var offline = false
+    /// Called at the start of every export, to change something mid-run.
+    var onExport: ((String) -> Void)?
+    private(set) var exports: [String] = []
+    /// The size of each edited original's edit.
+    var edits: [String: Int64] = [:]
+    func editState(of originalID: String) -> EditState? {
+        guard photos[originalID]?.presence == .inLibrary else { return nil }
+        return EditState(edited: edits[originalID] != nil, bytes: edits[originalID] ?? 0)
+    }
     /// Copies of these originals get their RAW re-linked (the check must catch it).
     var relinkRAW: Set<String> = []
     var declineNextDelete = false
@@ -31,7 +44,14 @@ final class FakePhotoStore: PhotoStore {
     func needsScriptMetadata(_ originalID: String) -> Bool { scriptMetadata.contains(originalID) }
 
     func exportRAW(of originalID: String, to url: URL) async throws {
-        if failExport.contains(originalID) { throw PhotoStoreError.missing }
+        exports.append(originalID)
+        onExport?(originalID)
+        guard photos[originalID]?.presence == .inLibrary, !failExport.contains(originalID) else { throw PhotoStoreError.missing }
+        if offline { throw NSError(domain: "PHPhotosErrorDomain", code: 3169) }
+        if let n = networkErrors[originalID], n > 0 {
+            networkErrors[originalID] = n - 1
+            throw NSError(domain: "PHPhotosErrorDomain", code: 3169)
+        }
         if outOfSpaceOnExport.remove(originalID) != nil { throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError) }
         guard let s = sampleRAW else { throw PhotoStoreError.missing }
         try? FileManager.default.removeItem(at: url)
@@ -71,6 +91,7 @@ final class FakePhotoStore: PhotoStore {
 
     func check(copyID: String, against originalID: String) -> [String] {
         guard let c = photos[copyID], c.presence == .inLibrary else { return ["The copy is missing"] }
+        guard photos[originalID]?.presence == .inLibrary else { return ["The original is missing"] }
         var problems: [String] = []
         if c.hasRAW { problems.append("The RAW came back on the copy") }
         if c.favorite != (photos[originalID]?.favorite ?? false) { problems.append("Different favourite") }
