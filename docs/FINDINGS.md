@@ -156,5 +156,5 @@ Frame count, duration, date, place, camera tags, colour tags and audio all match
 made Photos keep its own local copy (iCloud only before, on the Mac after), so a big video needs its size twice on
 the Mac while it is converted (Photos' copy plus the exported file), plus the new file. **[verified]**
 
-The largest video in the library: 31.3 GB, 2160×3840, 37.7 min, about 110 Mbit/s, QuickTime, not edited, not slow
+The largest video: about 31 GB, portrait 4K, about 110 Mbit/s, QuickTime, not edited, not slow
 motion, not in the Shared Library, iCloud only. Codec, frame rate and HDR need the file. **[verified]**

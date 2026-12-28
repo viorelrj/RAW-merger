@@ -45,7 +45,7 @@ about older ones. Uses a Mac with Photos and iCloud Photos turned on, and an iCl
 
 | Not doing | Why |
 |---|---|
-| Other users, App Store release | It's one person's tool, signed with the owner's developer team |
+| Features or support for other users, App Store release | It's one person's tool. Test versions can be downloaded from GitHub as they are ([0020](../decisions/0020-test-versions-on-github.md)) |
 | Automatic rules ("convert everything older than X") | Principle 2 |
 | Lightroom or folders on disk | Only Apple Photos holds the problem |
 | Moving copies back into the Shared Library | No API ([0006](../decisions/0006-shared-library-photos-are-skipped.md)) |

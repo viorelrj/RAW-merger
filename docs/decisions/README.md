@@ -25,6 +25,7 @@ superseded. See [0001](0001-decisions-live-in-the-repo.md).
 | [0017](0017-one-confirmation-per-run-no-wait.md) | One confirmation per run, and no wait before deleting | Accepted (item 1 changed by 0021: one per round) | product, safety |
 | [0018](0018-a-run-is-as-big-as-the-mac-has-room-for.md) | A run is as big as this Mac has room for | Superseded by 0021 | product, design, safety |
 | [0019](0019-repair-copies-missing-their-lens.md) | Repair copies that are missing their lens | Accepted | photos, safety |
+| [0020](0020-test-versions-on-github.md) | Test versions are published on GitHub, with nothing private in them | Accepted | product, process |
 | [0021](0021-a-run-keeps-going-until-every-photo-is-done.md) | A run keeps going until every selected photo is done | Accepted | product, design, safety |
 
 Backfilled 2026-11-29 from the proof of concept (`docs/FINDINGS.md`, `docs/TEST-LOG.md`). 0002 to 0005 record what
