@@ -71,6 +71,10 @@ final class AppModel: ObservableObject {
 
     func launch() async {
         await library.start()
+        engine.onDeleteDialog = { n in
+            Notifier.post("delete-originals", title: "RAW Merger needs you",
+                          body: "Confirm deleting \(n.countText) \(n == 1 ? "original" : "originals"). Their copies are checked.")
+        }
         askToKeepOnce()
         nextDay.runDue(store: store)
     }
@@ -83,27 +87,14 @@ final class AppModel: ObservableObject {
     struct Bar: Equatable {
         /// How many photos are selected.
         var selected = 0
-        /// The photos this Mac has room for, oldest first (0018), and their numbers.
-        var fitting: [LibraryItem] = []
         var summary: SpaceEstimate.Summary
-        /// Free space on this Mac, when macOS says.
-        var macFree: Int64?
         /// Why Convert can't start, in one line; nil when it can.
         var blocked: String?
-
-        var allFit: Bool { fitting.count == selected }
-        var noneFit: Bool { selected > 0 && fitting.isEmpty }
-        /// What a run needs when even the oldest photo doesn't fit: its copy plus the 2 GB kept free.
-        var neededForOne: Int64 = 0
     }
 
-    func bar(macFree: Int64? = SpaceEstimate.macFreeBytes()) -> Bar {
-        let selected = selectedItems
-        let fit = SpaceEstimate.fitting(selected, quality: Self.quality, macFree: macFree)
-        var b = Bar(selected: selected.count, fitting: fit, summary: SpaceEstimate.summary(fit, quality: Self.quality), macFree: macFree)
-        if let oldest = selected.min(by: { ($0.date ?? .distantFuture) < ($1.date ?? .distantFuture) }) {
-            b.neededForOne = SpaceEstimate.copyBytes(oldest, quality: Self.quality) + SpaceEstimate.reserve
-        }
+    func bar() -> Bar {
+        let items = selectedItems
+        var b = Bar(selected: items.count, summary: SpaceEstimate.summary(items, quality: Self.quality))
         if engine.journal != nil {
             b.blocked = "Finish or undo the last run first"
         } else if !library.sharedLibraryKnown {
@@ -112,7 +103,7 @@ final class AppModel: ObservableObject {
         return b
     }
 
-    /// Storage Settings… when none of the selected photos fit (0018 item 6).
+    /// Storage Settings… when a run waits for space and there is nothing to delete yet (0021 item 4).
     static func openStorageSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.settings.Storage") { NSWorkspace.shared.open(url) }
     }
@@ -146,18 +137,18 @@ final class AppModel: ObservableObject {
         convert()
     }
 
-    func convert(macFree: Int64? = SpaceEstimate.macFreeBytes()) {
-        let b = bar(macFree: macFree)
-        guard b.blocked == nil, !b.fitting.isEmpty else { return }
+    /// Converts the whole selection, oldest first, whatever space this Mac has (0021 items 1 and 2).
+    func convert() {
+        guard bar().blocked == nil, selection.count > 0 else { return }
         refreshKept()
         if (keptIDs ?? []).isEmpty, !defaults.bool(forKey: "keepNothing") {
             keepPrompt = .beforeConvert
             return
         }
         engine.quitAfterNextCopy = false
-        engine.start(b.fitting, quality: Self.quality)
-        // The photos that didn't fit stay selected, so Done offers them again (0018 item 5).
-        selection.remove(Set(b.fitting.map(\.id)))
+        let items = SpaceEstimate.oldestFirst(selectedItems)
+        engine.start(items, quality: Self.quality)
+        selection.remove(Set(items.map(\.id)))
         notice = nil
         showingRun = true
     }
@@ -171,10 +162,12 @@ final class AppModel: ObservableObject {
     }
 
     func undoRun() async {
+        let gone = engine.journal?.emptied.count ?? 0
         switch await engine.undo() {
         case .undone(let n):
             notice = n == 0 ? "Undone. Nothing had been converted yet."
                 : "Undone. \(n) \(n == 1 ? "copy is" : "copies are") in Recently Deleted, the newest items there."
+            if gone > 0 { notice! += " \(gone.countText) \(gone == 1 ? "photo stays" : "photos stay") converted: the \(gone == 1 ? "original is" : "originals are") gone." }
             await library.scan()
         case .needsRecovery(let n):
             alert = "First recover the \(n) \(n == 1 ? "original" : "originals") from Recently Deleted in Photos. Then Undo deletes the copies."
@@ -186,7 +179,10 @@ final class AppModel: ObservableObject {
     }
 
     func doneWithRun() {
+        // The photos a stopped run didn't get to are selected again (0021 item 7, 0022).
+        let notDone = (engine.finished?.items ?? []).filter(\.isUnfinished).map(\.originalID)
         engine.finish()
+        selection.add(notDone)
         showingRun = false
         Task { await library.scan() }
     }

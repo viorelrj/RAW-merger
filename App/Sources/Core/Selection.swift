@@ -59,6 +59,9 @@ struct Selection: Equatable {
     /// Deselects these photos and keeps the rest selected.
     mutating func remove(_ some: Set<String>) { ids.subtract(some) }
 
+    /// Selects these photos next to what's already selected.
+    mutating func add(_ some: [String]) { ids.formUnion(some) }
+
     /// Drops ids that are no longer in the gallery (converted, deleted, moved to the Shared Library).
     mutating func keepOnly(_ present: Set<String>) {
         ids.formIntersection(present)

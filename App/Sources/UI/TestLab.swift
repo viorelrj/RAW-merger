@@ -225,7 +225,7 @@ final class TestLabModel: ObservableObject {
             return j.deleteDeclined ? "Nothing was deleted: the originals are still in the library. Press Next step to get macOS's dialog again."
                 : "macOS asks to delete \(j.deletable.count) photos. After Delete, the originals are the newest items in Recently Deleted."
         case .emptying:
-            return "In Photos ▸ Recently Deleted, the newest \(j.deletedOriginals.count) items are the originals. Delete them there, then press I've deleted them."
+            return "In Photos ▸ Recently Deleted, the newest \(j.inRecentlyDeleted.count) items are the originals. Delete them there, then press I've deleted them."
         case .done:
             return "The originals are gone; the copies stay in the library and in “\(ConvertedAlbum.title)”. Press Done in the main window, then Run next-day check now to test S7."
         }

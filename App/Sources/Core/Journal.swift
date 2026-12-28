@@ -27,7 +27,8 @@ struct RunJournal: Codable, Equatable {
         let originalID: String
         let rawFilename: String
         let kind: LibraryItem.Kind
-        let hasEdits: Bool
+        /// Read again just before the copy is made: the photo may have been edited since Convert.
+        var hasEdits: Bool
         let rawBytes: Int64
         let lossyBytes: Int64
         let creationDate: Date?
@@ -38,7 +39,17 @@ struct RunJournal: Codable, Equatable {
         var failure: String?
         var secondCheckPassed = false
         var originalDeleted = false
+        /// The original's edits when its copy was made; an original edited since is not deleted (0021 item 8). Nil in
+        /// journals from before 0021.
+        var editState: EditState?
+        /// Tries that ended in a network or iCloud error (0021 item 6). Nil means none.
+        var tries: Int?
+        /// The deleted original has left Recently Deleted. Nil means not yet.
+        var emptied: Bool?
 
+        var isUnfinished: Bool { step != .checked && step != .failed }
+        /// Deleted, and still taking space until Recently Deleted is emptied.
+        var isInRecentlyDeleted: Bool { originalDeleted && emptied != true }
         /// The file name the copy gets in Photos: the RAW's name with .HEIC.
         var copyFilename: String { (rawFilename as NSString).deletingPathExtension + ".HEIC" }
         var originalBytes: Int64 { rawBytes + lossyBytes }
@@ -59,6 +70,9 @@ struct RunJournal: Codable, Equatable {
     var doneAt: Date?
     /// Test lab: stop after every photo and before every step, so the owner can look in Photos at each state.
     var stepMode: Bool?
+    /// Stop here (0022): no more photos are converted; the run goes on to Check and Delete originals. Kept in the
+    /// journal, so quitting right after doesn't start converting again. Nil means no.
+    var stopped: Bool?
 
     init(items: [LibraryItem], quality: Int) {
         self.quality = quality
@@ -74,13 +88,35 @@ struct RunJournal: Codable, Equatable {
     var processed: Int { items.filter { $0.step == .checked || $0.step == .failed }.count }
     var converted: Int { items.filter { $0.step == .checked }.count }
     var skipped: Int { items.filter { $0.step == .failed }.count }
+    /// Photos still to do: neither converted nor skipped (0021 item 10).
+    var left: Int { items.filter(\.isUnfinished).count }
+    /// The run goes on converting after the current delete (0021): photos are left and the owner didn't stop it.
+    var willConvertMore: Bool { stopped != true && items.contains(where: \.isUnfinished) }
     var copiesMade: Int { items.filter { $0.copyID != nil }.count }
     /// Originals whose copy passed both checks: the only ones ever offered for deletion (S5 #3).
     var deletable: [Item] { items.filter { $0.step == .checked && $0.secondCheckPassed && !$0.originalDeleted } }
     var deletedOriginals: [Item] { items.filter(\.originalDeleted) }
     var anyOriginalDeleted: Bool { items.contains(where: \.originalDeleted) }
+    /// The originals waiting in Recently Deleted: this round's (glossary), not those of earlier rounds.
+    var inRecentlyDeleted: [Item] { items.filter(\.isInRecentlyDeleted) }
+    var emptied: [Item] { items.filter { $0.emptied == true } }
     /// Space freed once the deleted originals leave Recently Deleted: their size minus their copies'.
-    var freedBytes: Int64 { deletedOriginals.reduce(0) { $0 + $1.originalBytes - ($1.copyBytes ?? 0) } }
+    var freedBytes: Int64 { Self.freed(deletedOriginals) }
+    static func freed(_ items: [Item]) -> Int64 { items.reduce(0) { $0 + $1.originalBytes - ($1.copyBytes ?? 0) } }
+}
+
+/// Whether a photo has edits, and how big they are, so a later edit can be noticed.
+struct EditState: Codable, Equatable {
+    var edited: Bool
+    /// The size of the edit's files; nil when Photos doesn't say.
+    var bytes: Int64?
+
+    /// Whether the photo was edited between `self` and `later`. Unknown sizes don't count as a change.
+    func differs(from later: EditState) -> Bool {
+        if edited != later.edited { return true }
+        guard let a = bytes, let b = later.bytes else { return false }
+        return a != b
+    }
 }
 
 /// Reads and writes the journal of the current run. One run at a time (0011 item 4), so one file.
@@ -112,4 +148,20 @@ final class JournalStore {
     }
 
     func remove() { try? FileManager.default.removeItem(at: url) }
+
+    /// The journals of the last runs, so a skipped photo can be explained later (0021 item 10). No screen shows them.
+    var pastRuns: URL { url.deletingLastPathComponent().appendingPathComponent("Past runs") }
+    static let pastRunsKept = 10
+
+    /// Keeps a finished or undone run's journal, and drops all but the last 10.
+    func archive(_ j: RunJournal) {
+        let fm = FileManager.default
+        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try? fm.createDirectory(at: pastRuns, withIntermediateDirectories: true)
+        // The start time in front, so the names sort by age.
+        let name = String(format: "%012.0f-%@.json", j.startedAt.timeIntervalSince1970, j.id.uuidString)
+        try? enc.encode(j).write(to: pastRuns.appendingPathComponent(name), options: .atomic)
+        let all = ((try? fm.contentsOfDirectory(atPath: pastRuns.path)) ?? []).filter { $0.hasSuffix(".json") }.sorted()
+        for old in all.dropLast(Self.pastRunsKept) { try? fm.removeItem(at: pastRuns.appendingPathComponent(old)) }
+    }
 }

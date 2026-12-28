@@ -27,6 +27,7 @@ superseded. See [0001](0001-decisions-live-in-the-repo.md).
 | [0019](0019-repair-copies-missing-their-lens.md) | Repair copies that are missing their lens | Accepted | photos, safety |
 | [0020](0020-test-versions-on-github.md) | Test versions are published on GitHub, with nothing private in them | Accepted | product, process |
 | [0021](0021-a-run-keeps-going-until-every-photo-is-done.md) | A run keeps going until every selected photo is done | Accepted | product, design, safety |
+| [0022](0022-stop-here.md) | Stop here ends a run early and deletes the originals done so far | Accepted | product, design, safety |
 
 Backfilled 2026-11-29 from the proof of concept (`docs/FINDINGS.md`, `docs/TEST-LOG.md`). 0002 to 0005 record what
 the owner already decided during the PoC; 0006 and 0007 are proposals for the PRD review.

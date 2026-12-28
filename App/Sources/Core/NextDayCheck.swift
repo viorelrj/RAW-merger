@@ -91,17 +91,34 @@ final class NextDayStore: ObservableObject {
         try? enc.encode(checks).write(to: url, options: .atomic)
     }
 
-    private static func notify(_ text: String) {
-        let center = UNUserNotificationCenter.current()
-        center.requestAuthorization(options: [.alert]) { ok, _ in
-            guard ok else { return }
-            let c = UNMutableNotificationContent()
-            c.title = "Yesterday's run needs a look"
-            c.body = text
-            center.add(UNNotificationRequest(identifier: "next-day-check", content: c, trigger: nil))
-        }
-    }
+    private static func notify(_ text: String) { Notifier.post("next-day-check", title: "Yesterday's run needs a look", body: text) }
 
     /// For the self-test and screenshots.
     func show(_ p: NextDayProblem?) { problem = p }
+}
+
+// MARK: - Notifications
+
+/// The app's few notifications. macOS asks for permission the first time one is sent.
+enum Notifier {
+    /// Without a delegate, macOS shows nothing while the app is in front, which it usually is on an unattended Mac.
+    private final class ShowInFront: NSObject, UNUserNotificationCenterDelegate {
+        func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+            completionHandler([.banner, .list])
+        }
+    }
+    private static let delegate = ShowInFront()
+
+    static func post(_ id: String, title: String, body: String) {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = delegate
+        center.requestAuthorization(options: [.alert]) { ok, _ in
+            guard ok else { return }
+            let c = UNMutableNotificationContent()
+            c.title = title
+            c.body = body
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
+        }
+    }
 }
