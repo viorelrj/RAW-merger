@@ -94,3 +94,18 @@ Past 4 at once, more downloads add about 15–20% at most: the connection (about
 
 The owner ran the lens repair from the Test Lab (Try 3) and confirmed that Photos' Info now shows the lens on the
 repaired copies. **[verified]** in Photos, not only in the file.
+
+## Free space during a long run, 2026-12-27
+
+2,261 photos in one run, 4 downloads at once, sampled every minute without touching the run. None were skipped.
+
+| | |
+|---|---|
+| Time | 95 minutes sampled, about 28 photos a minute |
+| RAWs downloaded | 44.3 GB |
+| Copies added | 5.7 GB (about 2.5 MB each) |
+| Space really free | between 11.9 and 16 GB |
+| Counting what macOS says it can clear | from 27.9 GB down to 23.2 GB |
+
+The downloaded RAWs didn't pile up on the Mac. Not measured: what happens below about 12 GB really free, and what
+emptying Recently Deleted gives back.

@@ -1,6 +1,6 @@
 # 0017. One confirmation per run, and no wait before deleting
 
-- **Status:** Accepted · 2026-12-27 (merging the PR that adds this file accepts it)
+- **Status:** Accepted · 2026-12-27 (merging the PR that adds this file accepts it). Item 1 changed by 0021: one confirmation per round
 - **Area:** product, safety
 - **Supersedes:** 0014
 
