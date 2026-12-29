@@ -1,6 +1,6 @@
 # 0004. Never delete blindly: you pick, the copy is checked, you confirm
 
-- **Status:** Accepted · 2026-11-29
+- **Status:** Accepted · 2026-11-29 (item 1 changed by [0023](0023-a-cleanup-command.md): also photos confirmed in the cleanup command's summary)
 - **Area:** safety
 
 ## Context
