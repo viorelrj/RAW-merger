@@ -34,6 +34,9 @@ differs, it's listed. Add a word here before using it in a decision.
 | **Next-day check** | Checking a batch again a day later, to be sure no RAW came back | |
 | **Keep RAW** | Your mark on a photo so it's never converted or deleted. The mark is being in the **keep album** (0015) | |
 | **Keep album** | An album named RAW that you make. Its photos keep their RAW (0015) | Not the **converted album**. `KeepAlbum` |
+| **Cleanup command** | The Terminal command that converts every photo outside the **keep album** and the **Shared Library**, after you confirm its summary (0023) | Not built yet. It doesn't run by itself |
+| **Shoot** | Two or more photos with a RAW taken on the same day or on days in a row (0023) | |
+| **Unsorted shoot** | A recent **shoot** with no photo in the **keep album**. The cleanup command warns about it (0023) | Only a hint: there may be nothing in it to keep |
 | **Shared Library** | iCloud Shared Library, a library several people add to and share. Its photos are skipped | `participatesInLibraryScope` (private) |
 | **Shared album** | An iCloud shared album. Its photos are separate copies, so converting never touches them | `albumCloudShared` |
 | **Album** | A regular album you made. A copy joins the same albums as its original | |

@@ -9,7 +9,7 @@ superseded. See [0001](0001-decisions-live-in-the-repo.md).
 | [0001](0001-decisions-live-in-the-repo.md) | Decisions live in the repo, merged by pull request | Accepted | process |
 | [0002](0002-a-personal-mac-app-on-photokit.md) | A personal Mac app built on PhotoKit | Accepted | product, app |
 | [0003](0003-replace-the-photo-to-drop-the-raw.md) | Drop the RAW by making a new photo and removing the original | Accepted | photos |
-| [0004](0004-never-delete-blindly.md) | Never delete blindly: you pick, the copy is checked, you confirm | Accepted | safety |
+| [0004](0004-never-delete-blindly.md) | Never delete blindly: you pick, the copy is checked, you confirm | Accepted (item 1 changed by 0023) | safety |
 | [0005](0005-apple-raw-render-as-heic-90.md) | Copies are Apple's RAW render, saved as HEIC quality 90 | Superseded by 0009 | photos |
 | [0006](0006-shared-library-photos-are-skipped.md) | Shared Library photos are skipped | Accepted | photos, safety |
 | [0007](0007-edited-photos-are-skipped-in-v1.md) | Edited photos are skipped in the first version | Superseded by 0011 | photos |
@@ -28,6 +28,7 @@ superseded. See [0001](0001-decisions-live-in-the-repo.md).
 | [0020](0020-test-versions-on-github.md) | Test versions are published on GitHub, with nothing private in them | Accepted | product, process |
 | [0021](0021-a-run-keeps-going-until-every-photo-is-done.md) | A run keeps going until every selected photo is done | Accepted | product, design, safety |
 | [0022](0022-stop-here.md) | Stop here ends a run early and deletes the originals done so far | Accepted | product, design, safety |
+| [0023](0023-a-cleanup-command.md) | A cleanup command converts everything outside the keep album, after you confirm its summary | Accepted | product, safety, app |
 
 Backfilled 2026-11-29 from the proof of concept (`docs/FINDINGS.md`, `docs/TEST-LOG.md`). 0002 to 0005 record what
 the owner already decided during the PoC; 0006 and 0007 are proposals for the PRD review.

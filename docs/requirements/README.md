@@ -33,6 +33,7 @@ The owner is the only user, at a Mac, with iCloud Photos on and a large library.
 | [S8](S08-convert-raw-only-photos.md) | Convert RAW-only photos | Accepted | Works | 0009 |
 | [S9](S09-choose-the-quality.md) | Choose the quality | Accepted | Works | 0009, 0011 |
 | [S10](S10-send-photos-from-apple-photos.md) | Send photos from Apple Photos | Accepted | Partly (#24) | 0004, 0011, 0013 |
+| [S11](S11-clean-up-with-a-command.md) | Clean up with one command | Accepted | Planned | 0004, 0006, 0011, 0015, 0021, 0023 |
 
 Drafted 2026-11-29 from `docs/ux-flows.md`, for the PRD review. Accepted in the PRD review (PR #12, 2026-11-30). Edited photos have no story of their own: since 0011 (item 2a, superseding 0007) they are converted with the edit baked in (S2 #2, S4 #2).
 

@@ -20,7 +20,8 @@ Then run `gh issue list --label backlog` and keep the open issues in mind. When 
 
 ## Guardrails
 
-- **The owner's photos come first.** Never delete, convert or change a photo the owner did not pick in the app.
+- **The owner's photos come first.** Never delete, convert or change a photo the owner did not pick in the app,
+  or confirm in the cleanup command's summary ([0023](docs/decisions/0023-a-cleanup-command.md)).
   Never run a delete on the real library without the owner's explicit OK in the thread; deletes are buttons the owner
   clicks. Probes and tests use a test album only ([0004](docs/decisions/0004-never-delete-blindly.md)).
 - **Accepted decisions are the rules.** Code, copy or a doc that contradicts an Accepted decision is a bug: say so and
