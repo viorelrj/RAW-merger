@@ -14,8 +14,8 @@ don't pick the same photos a second time.
 1. The command takes every photo with a RAW, hidden and edited ones included, except those in the keep album and in the
    Shared Library.
 2. Before anything is converted it shows: the number of photos, their first and last date, the size of their RAWs, how
-   many RAWs are on this Mac, how many must be downloaded and their size, how many photos aren't uploaded to iCloud yet,
-   how many are edited, and how many are left alone in the keep album and in the Shared Library.
+   many are synced (already uploaded to iCloud) and not synced, how many RAWs must be downloaded and their size, how many
+   are edited, and how many are left alone in the keep album and in the Shared Library.
 3. A count Photos doesn't give is shown as "unknown".
 4. Only y or yes starts the run. Any other answer, or no one at a Terminal to answer, ends the command with nothing
    changed. No option skips the question.

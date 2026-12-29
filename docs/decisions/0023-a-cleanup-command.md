@@ -31,8 +31,10 @@ Facts it rests on:
 2. **It reads the library first, then shows a summary and waits for a yes** (decided by the owner). Nothing is converted
    before that, and anything but y or yes ends it. The summary has:
    - how many photos, their first and last date, and the size of their RAWs;
-   - **synced or not**, as two counts: RAWs on this Mac and to download from iCloud (with size), and photos not
-     uploaded to iCloud yet. When Photos doesn't say, the count is "unknown", never a guess;
+   - **synced and not synced**: how many are already uploaded to iCloud, and how many aren't yet (the owner's meaning).
+     Both kinds are converted;
+   - as a detail, how many RAWs must first be downloaded to this Mac, and their size;
+   - when Photos doesn't say, a count is "unknown", never a guess;
    - how many are edited, because their edit is baked in (0011 item 2a);
    - how many are left alone, in the keep album and in the Shared Library.
 3. **The yes covers the photos in the summary and no others.** A photo added to the library after it isn't in the run. One
