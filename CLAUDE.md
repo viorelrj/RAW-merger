@@ -107,6 +107,13 @@ carries out (`Implements 0005`). Work goes through a pull request, not straight 
   in-memory library; never touches Photos; `reports/app-selftest.txt`) and `--screenshots` (draws every screen with the
   app's own views, no Screen Recording; real thumbnails, made-up runs; `reports/screenshots/`). Both write
   `reports/p2-done.txt` and quit. Launch with `open -n` so a running copy doesn't swallow the arguments.
+- **Freezes.** `--freeze-check` (made-up photos, about a minute, `reports/freeze-check.txt`) goes through the gallery, a
+  long run, Undo and the next-day check, and fails when the window stops answering for 0.25 s, saying what it was doing
+  and in which code. Run it after a change to the gallery, the scan, the run or anything that asks Photos something.
+  Run it alone: other work on the Mac skews it. `--freeze-check-library` does the gallery on the real library,
+  read-only. Lookups in Photos and file writes that grow with the library go through `offMain` or a queue, never the
+  main thread. The app also logs its own freezes to `~/Library/Application Support/RAW Merger/freezes.log`: read it
+  first when the owner reports one.
 - `--render-timing` (files only) and `--scan-timing` (read-only) measure render and scan speed. Headless checks use a
   temporary folder, never the real run's journal. Build into `build-dev` (`-derivedDataPath build-dev`) while the owner
   may be running the app from `build`, so a rebuild never swaps the app under a running conversion.

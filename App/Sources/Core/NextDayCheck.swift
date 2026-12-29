@@ -35,6 +35,7 @@ final class NextDayStore: ObservableObject {
     @Published private(set) var problem: NextDayProblem?
     private let url: URL
     private(set) var checks: [NextDayCheck] = []
+    private var checking = false
 
     init(url: URL) {
         self.url = url
@@ -45,18 +46,12 @@ final class NextDayStore: ObservableObject {
     func add(_ c: NextDayCheck) { checks.append(c); save() }
 
     /// Runs every due check. Problems show in the gallery banner and as a notification.
-    func runDue(store: PhotoStore, now: Date = Date(), notify: Bool = true) {
-        guard problem == nil else { return }
+    func runDue(store: PhotoStore, now: Date = Date(), notify: Bool = true) async {
+        guard problem == nil, !checking else { return }
+        checking = true
+        defer { checking = false }
         for c in checks where c.due <= now {
-            var p = NextDayProblem(check: c)
-            let copies = store.presence(of: c.pairs.map(\.copyID))
-            let originals = store.presence(of: c.pairs.map(\.originalID))
-            for pair in c.pairs {
-                let present = copies[pair.copyID] == .inLibrary
-                let withRAW = present && store.hasRAW(pair.copyID)
-                if !present { p.copiesMissing += 1 } else if withRAW { p.copiesWithRAW += 1 }
-                if originals[pair.originalID] == .inLibrary, present, !withRAW { p.originalsBack.append(pair.originalID) }
-            }
+            let p = await offMain { Self.look(c, store) }
             if p.isEmpty {
                 remove(c)
             } else {
@@ -65,6 +60,20 @@ final class NextDayStore: ObservableObject {
                 return
             }
         }
+    }
+
+    /// Looks at every copy and original of a run. Seconds for a long one, so never on the main thread.
+    private nonisolated static func look(_ c: NextDayCheck, _ store: PhotoStore) -> NextDayProblem {
+        var p = NextDayProblem(check: c)
+        let copies = store.presence(of: c.pairs.map(\.copyID))
+        let originals = store.presence(of: c.pairs.map(\.originalID))
+        for pair in c.pairs {
+            let present = copies[pair.copyID] == .inLibrary
+            let withRAW = present && store.hasRAW(pair.copyID)
+            if !present { p.copiesMissing += 1 } else if withRAW { p.copiesWithRAW += 1 }
+            if originals[pair.originalID] == .inLibrary, present, !withRAW { p.originalsBack.append(pair.originalID) }
+        }
+        return p
     }
 
     /// "Delete them again": macOS confirms, as for any delete.

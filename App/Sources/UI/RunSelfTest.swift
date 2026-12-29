@@ -61,7 +61,7 @@ extension AppSelfTest {
         expect(s.createCalls == 30 && s.deleteCalls.count == 2, "at 3 GB it converts the rest by itself, and asks once more at the end")
         expect(Set(s.deleteCalls.flatMap { $0 }) == Set(ids) && s.deleteCalls.flatMap { $0 }.count == 30, "every original is deleted once, in one round or the other")
         expect(e.journal?.inRecentlyDeleted.count == 30 - first.count, "Recently Deleted counts only this round's originals")
-        e.confirmEmptied()
+        await e.confirmEmptied()
         expect(e.emptyMessage == "\(30 - first.count) are still in Recently Deleted.", "so does I've deleted them")
         s.emptyRecentlyDeleted()
         await waitIdle(e)

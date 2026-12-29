@@ -1,6 +1,6 @@
 # S4. Convert, and recover if it stops
 
-- **Requirement:** Accepted (0011) · **Build:** Partly (#10 not built yet, #22; #6 and #12 to #16 as changed by 0021 and 0022 written, not yet built or run on the Mac, #63)
+- **Requirement:** Accepted (0011) · **Build:** Partly (#10 not built yet, #22; #12 and #14 built, not confirmed on a Mac that is really low on space, #63)
 - **Rests on:** 0003, 0004, 0008, 0009, 0011, 0012, 0015, 0021, 0022
 - **Screens:** M6 Progress, M3 banner
 

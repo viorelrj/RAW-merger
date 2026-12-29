@@ -57,8 +57,13 @@ final class LibraryIndex: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
     /// How long the last scan took, for the scan-timing check.
     private(set) var lastScanSeconds: Double = 0
 
-    /// Called before the gallery is rebuilt, so the keep album is read again.
-    var onRebuild: () -> Void = {}
+    /// Reads the keep album each time the gallery is rebuilt, off the main thread; `onRebuild` then gets what it found,
+    /// just before the gallery changes.
+    var readKept: () -> Set<String>? = { nil }
+    var onRebuild: (Set<String>?) -> Void = { _ in }
+
+    /// Reads the library. Replaced in the freeze check, which uses made-up photos.
+    var scanner: @Sendable (ScanCache, @escaping @Sendable ([LibraryItem], Double) -> Void) -> ScanCache = { LibraryIndex.runScan(cache: $0, onBatch: $1) }
 
     private let cacheURL: URL
     private var cache = ScanCache()
@@ -75,12 +80,22 @@ final class LibraryIndex: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
     func start() async {
         authStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         guard isAuthorized else { return }
-        if ordered.isEmpty {
-            cache = loadCache()
-            apply(cache.items)
-        }
+        await openCache()
         if !observing { PHPhotoLibrary.shared().register(self); observing = true }
         await scan()
+    }
+
+    /// Shows what the last scan found.
+    func openCache() async {
+        guard ordered.isEmpty else { return }
+        let url = cacheURL, readKept = readKept
+        let (saved, shelf) = await offMain { () -> (ScanCache, Shelf) in
+            let c = Self.loadCache(url)
+            return (c, Shelf(c.items, kept: readKept()))
+        }
+        guard ordered.isEmpty else { return }
+        cache = saved
+        apply(shelf)
     }
 
     func requestAccess() async {
@@ -102,17 +117,25 @@ final class LibraryIndex: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
         let firstLoad = isFirstLoad
         let t0 = Date()
         let cache = self.cache
+        let readKept = readKept
+        // Called on the scanning thread, which sorts and groups too: the main thread only swaps the result in.
         let onBatch: @Sendable ([LibraryItem], Double) -> Void = { [weak self] found, p in
+            let shelf = firstLoad ? Shelf(found, kept: readKept()) : nil
             Task { @MainActor in
                 guard let self, self.isScanning else { return }
                 self.progress = p
-                if firstLoad { self.apply(found) }
+                if let shelf { self.apply(shelf) }
             }
         }
-        let result = await Task.detached(priority: .userInitiated) { Self.runScan(cache: cache, onBatch: onBatch) }.value
-        apply(result.items)
+        let scanner = scanner
+        let url = cacheURL
+        let (result, shelf) = await Task.detached(priority: .userInitiated) { () -> (ScanCache, Shelf) in
+            let r = scanner(cache, onBatch)
+            return (r, Shelf(r.items, kept: readKept()))
+        }.value
+        apply(shelf)
         self.cache = result
-        saveCache(result)
+        await Task.detached(priority: .utility) { Self.saveCache(result, url) }.value
         lastScanSeconds = Date().timeIntervalSince(t0)
         isScanning = false
         isFirstLoad = false
@@ -122,7 +145,7 @@ final class LibraryIndex: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
     /// For the screenshot and self-test modes: shows these items without touching Photos.
     func show(_ items: [LibraryItem], authorized: Bool = true) {
         authStatus = authorized ? .authorized : .notDetermined
-        apply(items)
+        apply(Shelf(items, kept: readKept()))
         hasScanned = true
     }
 
@@ -137,14 +160,30 @@ final class LibraryIndex: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
         }
     }
 
-    private func apply(_ items: [LibraryItem]) {
-        sharedLibraryKnown = !items.contains { $0.isShared == nil }
-        onRebuild()
-        let visible = items.filter { $0.isShared != true }
-            .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
-        ordered = visible
-        byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        months = Self.group(visible)
+    /// Everything the gallery shows, sorted and grouped. Made off the main thread: with 10,000 photos it takes a while.
+    struct Shelf: @unchecked Sendable {
+        let sharedLibraryKnown: Bool
+        let ordered: [LibraryItem]
+        let byID: [String: LibraryItem]
+        let months: [MonthGroup]
+        let kept: Set<String>?
+
+        init(_ items: [LibraryItem], kept: Set<String>?) {
+            sharedLibraryKnown = !items.contains { $0.isShared == nil }
+            ordered = items.filter { $0.isShared != true }
+                .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+            byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            months = LibraryIndex.group(ordered)
+            self.kept = kept
+        }
+    }
+
+    private func apply(_ s: Shelf) {
+        sharedLibraryKnown = s.sharedLibraryKnown
+        onRebuild(s.kept)
+        ordered = s.ordered
+        byID = s.byID
+        months = s.months
     }
 
     nonisolated static func group(_ items: [LibraryItem]) -> [MonthGroup] {
@@ -242,13 +281,13 @@ final class LibraryIndex: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
             isShared: shared)
     }
 
-    private func loadCache() -> ScanCache {
+    private nonisolated static func loadCache(_ cacheURL: URL) -> ScanCache {
         guard let d = try? Data(contentsOf: cacheURL) else { return ScanCache() }
         // Dates as seconds, not ISO 8601: ISO drops the fractions, and the modification dates must match exactly.
         return (try? JSONDecoder().decode(ScanCache.self, from: d)) ?? ScanCache()
     }
 
-    private func saveCache(_ c: ScanCache) {
+    private nonisolated static func saveCache(_ c: ScanCache, _ cacheURL: URL) {
         try? FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(c).write(to: cacheURL, options: .atomic)
     }

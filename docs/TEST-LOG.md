@@ -109,3 +109,24 @@ repaired copies. **[verified]** in Photos, not only in the file.
 
 The downloaded RAWs didn't pile up on the Mac. Not measured: what happens below about 12 GB really free, and what
 emptying Recently Deleted gives back.
+
+## Freezes, 2026-12-29
+
+`--freeze-check` before and after moving Photos lookups and journal writes off the main thread. Debug build, 10,000
+made-up photos, the in-memory library waiting as long as Photos does. A run of 400 photos before, 200 after, each in a
+journal of 10,000. The first measurement used lower lookup times than the ones below, so it flatters the old code.
+
+| Longest time the window didn't answer | Before | After |
+|---|---|---|
+| Scrolling the gallery | 0.42 s | 0.06 s |
+| Scrolling with every photo selected | 0.68 s | 0.13 s |
+| Converting, checking and the delete step | 14.3 s | 0.03 s |
+| Undo | 0.55 s | 0.12 s |
+| Next-day check | 1.5 s | 0.02 s |
+
+On the real library, read-only (`--freeze-check-library`): opening went from 0.73 s to 0.11 s, scrolling from 0.73 s to
+0.11 s.
+
+What one lookup in Photos takes on the real library, two measurements: the check 10–17 ms, edits 5–8 ms, the keep album
+10–14 ms, whether a copy has a RAW 5–6 ms, looking for a copy after a crash 0.16–0.2 s. So the checks at the end of a
+run of 2,842 photos held the window for about 40 to 70 s, twice. That is calculated, not measured on a real run.

@@ -222,7 +222,10 @@ struct Tile: View {
             .accessibilityLabel(accessibilityText)
             .accessibilityHint(kept ? "Kept: it is in the album \(KeepAlbum.title)" : "")
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-            .task(id: item.id) { image = await Thumbnails.shared.image(for: item.id) }
+            .task(id: item.id) {
+                let found = await Thumbnails.shared.image(for: item.id)
+                if !Task.isCancelled { image = found }
+            }
     }
 
     private var accessibilityText: String {
@@ -232,30 +235,47 @@ struct Tile: View {
     }
 }
 
-/// Square thumbnails from Photos' own cache.
-@MainActor
-final class Thumbnails {
+/// Square thumbnails from Photos' own cache. Asking Photos for them blocks for a moment each, so it happens on a queue
+/// of its own, or scrolling stutters. Tiles that scrolled away before their turn are skipped.
+final class Thumbnails: @unchecked Sendable {
     static let shared = Thumbnails()
     private let manager = PHCachingImageManager()
+    private let queue = DispatchQueue(label: "RAW Merger thumbnails", qos: .userInitiated)
+    /// Only used on `queue`.
     private var assets: [String: PHAsset] = [:]
     static let pixelSize = CGSize(width: 320, height: 320)
 
     func image(for id: String) async -> NSImage? {
-        let asset: PHAsset
-        if let a = assets[id] { asset = a } else {
-            let o = PHFetchOptions(); o.includeHiddenAssets = true
-            guard let a = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: o).firstObject else { return nil }
-            assets[id] = a; asset = a
-        }
-        return await withCheckedContinuation { cont in
-            let o = PHImageRequestOptions()
-            o.deliveryMode = .highQualityFormat
-            o.resizeMode = .fast
-            o.isNetworkAccessAllowed = true
-            manager.requestImage(for: asset, targetSize: Self.pixelSize, contentMode: .aspectFill, options: o) { img, _ in
-                cont.resume(returning: img)
+        let gone = Flag()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { cont in
+                queue.async { [self] in
+                    guard !gone.isSet, let asset = asset(id) else { cont.resume(returning: nil); return }
+                    let o = PHImageRequestOptions()
+                    o.deliveryMode = .highQualityFormat
+                    o.resizeMode = .fast
+                    o.isNetworkAccessAllowed = true
+                    manager.requestImage(for: asset, targetSize: Self.pixelSize, contentMode: .aspectFill, options: o) { img, _ in
+                        cont.resume(returning: img)
+                    }
+                }
             }
-        }
+        } onCancel: { gone.set() }
+    }
+
+    private func asset(_ id: String) -> PHAsset? {
+        if let a = assets[id] { return a }
+        let o = PHFetchOptions(); o.includeHiddenAssets = true
+        let a = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: o).firstObject
+        assets[id] = a
+        return a
+    }
+
+    private final class Flag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var on = false
+        var isSet: Bool { lock.withLock { on } }
+        func set() { lock.withLock { on = true } }
     }
 }
 

@@ -27,7 +27,7 @@ export-delete-reimport attempt failed.
 | Metadata and albums | Date, location, favourite, hidden, albums: built and checked. Titles/captions/keywords via AppleScript: built, not yet run on a real copy |
 | Shared albums / Shared Library | Shared albums unaffected. 55 pairs in the Shared Library: skipped ([0006](decisions/0006-shared-library-photos-are-skipped.md)) |
 | Conversion format | Decided: Apple render, HEIC, quality setting 90 by default ([0009](decisions/0009-apple-render-quality-is-a-setting.md)). Dry run only |
-| Full app | Built (0011): Gallery, Progress, Settings, banner, next-day check, Share from Photos (0013), keep album (0015). Written but not yet built or run on the Mac: runs that keep going, and Stop here (0021, 0022, #63). Not built yet: Cancel and fetch while selecting (0012, #22). Self-test passes against an in-memory library; first live run on a sample batch the owner picks is issue #1 |
+| Full app | Built (0011): Gallery, Progress, Settings, banner, next-day check, Share from Photos (0013), keep album (0015). Runs that keep going, and Stop here (0021, 0022): built, and tried by the owner; a Mac really low on space is not confirmed (#63). Not built yet: Cancel and fetch while selecting (0012, #22). Self-test passes against an in-memory library; first live run on a sample batch the owner picks is issue #1 |
 
 Open checks: an end-to-end run of the HEIC path, named faces on converted photos, the next-day re-check of the
 test batch. All are GitHub issues.

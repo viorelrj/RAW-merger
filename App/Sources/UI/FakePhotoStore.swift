@@ -4,7 +4,17 @@ import Foundation
 final class FakePhotoStore: PhotoStore {
     struct Photo { var date: Date?; var hasRAW: Bool; var favorite = false; var hidden = false; var presence: PrivatePhotos.Presence = .inLibrary; var copyOf: String?; var filename = "" }
 
-    var photos: [String: Photo] = [:]
+    /// The run looks photos up on other threads than the test that changes them.
+    private let lock = NSRecursiveLock()
+    private var _photos: [String: Photo] = [:]
+    var photos: [String: Photo] {
+        get { lock.withLock { _photos } }
+        _modify { lock.lock(); defer { lock.unlock() }; yield &_photos }
+    }
+    /// How long Photos' own lookups take, so the freeze check waits where the real app does. Nil: no time at all.
+    struct Costs { var check = 0.0, editState = 0.0, kept = 0.0, script = 0.0, hasRAW = 0.0, find = 0.0, presencePerPhoto = 0.0 }
+    var costs: Costs?
+    private func spend(_ seconds: Double?) { if let seconds, seconds > 0 { Thread.sleep(forTimeInterval: seconds) } }
     /// A RAW file on disk that every export hands out.
     var sampleRAW: URL?
     var sampleEdit: URL?
@@ -21,6 +31,7 @@ final class FakePhotoStore: PhotoStore {
     /// The size of each edited original's edit.
     var edits: [String: Int64] = [:]
     func editState(of originalID: String) -> EditState? {
+        spend(costs?.editState)
         guard photos[originalID]?.presence == .inLibrary else { return nil }
         return EditState(edited: edits[originalID] != nil, bytes: edits[originalID] ?? 0)
     }
@@ -29,7 +40,7 @@ final class FakePhotoStore: PhotoStore {
     var declineNextDelete = false
     /// The keep album's photos; nil when there is no keep album.
     var kept: Set<String>?
-    func keptIDs() -> Set<String>? { kept }
+    func keptIDs() -> Set<String>? { spend(costs?.kept); return kept }
     func createKeepAlbum() async throws { kept = kept ?? [] }
     var scriptMetadata: Set<String> = []
     private(set) var deleteCalls: [[String]] = []
@@ -41,10 +52,10 @@ final class FakePhotoStore: PhotoStore {
         photos[id] = Photo(date: date, hasRAW: true)
     }
 
-    func needsScriptMetadata(_ originalID: String) -> Bool { scriptMetadata.contains(originalID) }
+    func needsScriptMetadata(_ originalID: String) -> Bool { spend(costs?.script); return scriptMetadata.contains(originalID) }
 
     func exportRAW(of originalID: String, to url: URL) async throws {
-        exports.append(originalID)
+        lock.withLock { exports.append(originalID) }
         onExport?(originalID)
         guard photos[originalID]?.presence == .inLibrary, !failExport.contains(originalID) else { throw PhotoStoreError.missing }
         if offline { throw NSError(domain: "PHPhotosErrorDomain", code: 3169) }
@@ -84,12 +95,14 @@ final class FakePhotoStore: PhotoStore {
     }
 
     func findCopy(of originalID: String, filename: String) -> String? {
-        photos.first { $0.value.copyOf == originalID && $0.value.filename == filename && $0.value.presence == .inLibrary }?.key
+        spend(costs?.find)
+        return photos.first { $0.value.copyOf == originalID && $0.value.filename == filename && $0.value.presence == .inLibrary }?.key
     }
 
     func copyScriptMetadata(from originalID: String, to copyID: String) { scriptCopies.append(copyID) }
 
     func check(copyID: String, against originalID: String) -> [String] {
+        spend(costs?.check)
         guard let c = photos[copyID], c.presence == .inLibrary else { return ["The copy is missing"] }
         guard photos[originalID]?.presence == .inLibrary else { return ["The original is missing"] }
         var problems: [String] = []
@@ -106,10 +119,11 @@ final class FakePhotoStore: PhotoStore {
     }
 
     func presence(of ids: [String]) -> [String: PrivatePhotos.Presence] {
-        Dictionary(ids.map { ($0, photos[$0]?.presence ?? .gone) }, uniquingKeysWith: { a, _ in a })
+        spend(costs.map { $0.presencePerPhoto * Double(ids.count) })
+        return Dictionary(ids.map { ($0, photos[$0]?.presence ?? .gone) }, uniquingKeysWith: { a, _ in a })
     }
 
-    func hasRAW(_ id: String) -> Bool { photos[id]?.hasRAW ?? false }
+    func hasRAW(_ id: String) -> Bool { spend(costs?.hasRAW); return photos[id]?.hasRAW ?? false }
 
     /// The owner empties Recently Deleted in Photos.
     func emptyRecentlyDeleted() { for (k, v) in photos where v.presence == .recentlyDeleted { photos[k]?.presence = .gone } }

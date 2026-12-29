@@ -145,6 +145,8 @@ struct RunView: View {
                 }
                 Button("Delete \(n) \(n == 1 ? "original" : "originals")") { engine.retryDelete() }.prominentAction()
             }
+        } else if engine.checkingBeforeDelete {
+            checkPanel(j)
         } else {
             Text("Confirm in the macOS dialog. They move to Recently Deleted.")
                 .font(.system(size: 13)).foregroundStyle(.secondary)
@@ -165,7 +167,7 @@ struct RunView: View {
         HStack(spacing: 10) {
             stopHereButton(j)
             Button("Open Photos") { AppModel.openPhotos() }.secondaryAction()
-            Button("I’ve deleted them") { engine.confirmEmptied() }.prominentAction()
+            Button("I’ve deleted them") { Task { await engine.confirmEmptied() } }.prominentAction()
         }
         if let m = engine.emptyMessage {
             Text(m).font(.system(size: 13)).foregroundStyle(.orange)

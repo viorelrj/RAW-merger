@@ -11,6 +11,7 @@
 		1AA7CC14A62FB51F342DB799 /* SharePayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8E3BE6BEC8D9AE6345F6A0E /* SharePayload.swift */; };
 		22A89E6775B1C1DBA1849F66 /* Selection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F84745A1FD7B91550C85540 /* Selection.swift */; };
 		297B807E88EA0FB7EE8EEA60 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73B993204E383CFB16B9C7B5 /* AppModel.swift */; };
+		2BDCB294344F187826476CAB /* FreezeCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66924C68A55F9C86A76EA2D8 /* FreezeCheck.swift */; };
 		2CABECF56101723EC8E34C26 /* ConvertProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F1F1AB49478302FF98CE04A /* ConvertProfile.swift */; };
 		4036511E4D92251AF65E2706 /* KeepAlbumSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F829BAE37244C530998E949 /* KeepAlbumSheet.swift */; };
 		5305D1F1314AFC8E78C00ECD /* TestLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B770AB7EEC41424841E388 /* TestLab.swift */; };
@@ -36,6 +37,7 @@
 		CB3DD7EE200BBBCCF16F6FDC /* FakePhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A47D0253485D02234AC3C8 /* FakePhotoStore.swift */; };
 		CCE00ADEDF63058F94C41C45 /* Lab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72DADBE6ECF04B4369C4C35C /* Lab.swift */; };
 		D1806FCA06FD2D5B871148AD /* SpaceEstimate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55E4F54DC19773BB27FEBC92 /* SpaceEstimate.swift */; };
+		D2D67AE25103640B5967D335 /* MainThreadWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49F207C7FBBFFF3F781F2336 /* MainThreadWatch.swift */; };
 		D42AB3012AB0E85CF5D6CB59 /* Phase2.swift in Sources */ = {isa = PBXBuildFile; fileRef = A394203C5F126E2256DD2675 /* Phase2.swift */; };
 		E00FEFCD19CD520D67531FDA /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41E54AA1A6D252BF14D9F8CB /* ShareViewController.swift */; };
 		E1A62699DC73947B0E34CF39 /* PairBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF87CFA7AE128DC23DD01935 /* PairBrowser.swift */; };
@@ -80,11 +82,13 @@
 		395A3642F3E064D4A3D5E990 /* GalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryView.swift; sourceTree = "<group>"; };
 		41E54AA1A6D252BF14D9F8CB /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		42717615854F3D2528842515 /* RAWMergerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAWMergerApp.swift; sourceTree = "<group>"; };
+		49F207C7FBBFFF3F781F2336 /* MainThreadWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainThreadWatch.swift; sourceTree = "<group>"; };
 		55D7F8FE2BE07DDABAA65FC9 /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
 		55E4F54DC19773BB27FEBC92 /* SpaceEstimate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceEstimate.swift; sourceTree = "<group>"; };
 		6056D9CE07A4CAF4766FAB84 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		60A8B601903ABC80DBA9C615 /* LensSurvey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LensSurvey.swift; sourceTree = "<group>"; };
 		613B14672B19826562D724EC /* LibraryIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryIndex.swift; sourceTree = "<group>"; };
+		66924C68A55F9C86A76EA2D8 /* FreezeCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreezeCheck.swift; sourceTree = "<group>"; };
 		676A6BCE1E71A89ACD67E195 /* RunEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunEngine.swift; sourceTree = "<group>"; };
 		6782B02523A938703ABF6A42 /* Share.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Share.entitlements; sourceTree = "<group>"; };
 		72DADBE6ECF04B4369C4C35C /* Lab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lab.swift; sourceTree = "<group>"; };
@@ -121,6 +125,7 @@
 				B063D28D426EF7870A406682 /* AppSelfTest.swift */,
 				9F1F1AB49478302FF98CE04A /* ConvertProfile.swift */,
 				78A47D0253485D02234AC3C8 /* FakePhotoStore.swift */,
+				66924C68A55F9C86A76EA2D8 /* FreezeCheck.swift */,
 				395A3642F3E064D4A3D5E990 /* GalleryView.swift */,
 				874B1D809EC37E891930CE09 /* Glass.swift */,
 				7F829BAE37244C530998E949 /* KeepAlbumSheet.swift */,
@@ -206,6 +211,7 @@
 				05987EA27DB26F5515C2B5FF /* Journal.swift */,
 				00D34EEA5EE4ED1B1429146E /* KeepAlbum.swift */,
 				613B14672B19826562D724EC /* LibraryIndex.swift */,
+				49F207C7FBBFFF3F781F2336 /* MainThreadWatch.swift */,
 				E401C0A9A5C445DFF1AA133E /* NextDayCheck.swift */,
 				CA4420525C8438641E1C6B00 /* PhotoStore.swift */,
 				CCAF3C31C99D7852EF4A12B9 /* PrivatePhotos.swift */,
@@ -314,6 +320,7 @@
 				907372A0DEBB993588D1B86C /* AppSelfTest.swift in Sources */,
 				2CABECF56101723EC8E34C26 /* ConvertProfile.swift in Sources */,
 				CB3DD7EE200BBBCCF16F6FDC /* FakePhotoStore.swift in Sources */,
+				2BDCB294344F187826476CAB /* FreezeCheck.swift in Sources */,
 				0E00EEFCD8621A28EF36A114 /* GalleryView.swift in Sources */,
 				8958B5C78DAB427ABEDF9121 /* Glass.swift in Sources */,
 				9FCFA4BA423D111964B11FD1 /* Inventory.swift in Sources */,
@@ -325,6 +332,7 @@
 				B0DD7A0B38F8F47105A7DFE8 /* LensSurvey.swift in Sources */,
 				7B259F9255BA129B790A7ADE /* LibraryIndex.swift in Sources */,
 				C1526F42A4FC7181836CFEDF /* LibraryScope.swift in Sources */,
+				D2D67AE25103640B5967D335 /* MainThreadWatch.swift in Sources */,
 				EC75775A97ABC16C416FC94B /* NextDayCheck.swift in Sources */,
 				E1A62699DC73947B0E34CF39 /* PairBrowser.swift in Sources */,
 				D42AB3012AB0E85CF5D6CB59 /* Phase2.swift in Sources */,
