@@ -20,23 +20,42 @@ Facts it rests on:
   can empty Recently Deleted.
 - **Photos not sorted yet look like photos to convert.** On 2026-12-29 the last scan had 831 photos with a RAW outside
   the Shared Library, 510 of them from the last 30 days. That includes any that are in the keep album.
-- `PHAssetResource` has `isLocallyAvailable` and `isInCloud` on the owner's macOS. They are undocumented, and their
-  values haven't been checked on real photos.
+- **How often a run asks to delete** depends on whether Photos clears the RAWs it downloads. In the one run measured
+  (2,261 photos) it did, and free space held (0021). We haven't seen a nearly full Mac (#63), so this can only be a range.
 
 ## Decision
 
 1. **One command**, run in Terminal, takes every photo the gallery could convert: pairs and RAW-only photos, hidden and
    edited ones included. Photos in the keep album and in the Shared Library are left alone.
-   **Assumed, to confirm in review:** the special album the owner means is the keep album, holding the photos to *keep*.
+   The keep album holds the photos to *keep* (confirmed by the owner).
 2. **It reads the library first, then shows a summary and waits for a yes** (decided by the owner). Nothing is converted
    before that, and anything but y or yes ends it. The summary has:
-   - how many photos, their first and last date, and the size of their RAWs;
-   - **synced and not synced**: how many are already uploaded to iCloud, and how many aren't yet (the owner's meaning).
-     Both kinds are converted;
-   - as a detail, how many RAWs must first be downloaded to this Mac, and their size;
-   - when Photos doesn't say, a count is "unknown", never a guess;
+   - how many photos, their first and last date, and about how long the run takes;
+   - **the space saved**: the originals' size minus the copies', an estimate at the quality from Settings, and that it is
+     freed only once Recently Deleted is emptied;
+   - **how many times you'll be asked to delete**, with the free space it is based on (item 2a);
    - how many are edited, because their edit is baked in (0011 item 2a);
-   - how many are left alone, in the keep album and in the Shared Library.
+   - how many are left alone, in the keep album and in the Shared Library;
+   - the warning about unsorted shoots, last, right above the question (item 2b).
+2a. **The number of delete prompts** is the number of rounds (0021), from the space really free now down to the 2 GB
+   where a run stops to make room. It is shown as a range when the ends differ: the low end counts only the copies, as
+   when Photos clears its downloads; the high end also counts every RAW as downloaded and kept. Both assume you empty
+   Recently Deleted after each prompt. With less than 2 GB free it says the run has to wait for space first.
+2b. **Unsorted shoots.** A **shoot** is two or more photos with a RAW taken on the same day or on days in a row, with no
+   day between them without one. When its last photo is from the past 14 days and none of its photos is in the keep
+   album, the summary warns that it may not be sorted yet, with its dates and count. The warning doesn't block: the
+   yes still decides.
+2c. **Flags:**
+
+   | Flag | Does |
+   |---|---|
+   | `--dry-run` | Shows the summary and the warning, then ends without asking |
+   | `--recent-days N` | How many days back a shoot counts as recent. 14 by default; 0 turns the warning off |
+   | `--skip-unsorted` | Leaves the shoots it would warn about out of this run, and says how many photos that is (proposed) |
+   | `--help` | Everything the command does, its flags, examples, and why it can refuse |
+
+   A **man page** (`man rawmerger`) has the same text as `--help`, kept in one place. An unknown flag is an error and
+   starts nothing.
 3. **The yes covers the photos in the summary and no others.** A photo added to the library after it isn't in the run. One
    that joins the keep album meanwhile is left alone, as in any run (0015 item 5).
 4. **Then RAW Merger opens on its Progress screen and the command ends** (proposed, for the owner to confirm in
@@ -55,7 +74,9 @@ Facts it rests on:
 | Option | Why not |
 |---|---|
 | Start right away, without a summary | Photos not sorted yet would be converted unseen |
-| Start right away, but skip photos from the last N days | The owner chose the summary; its dates show the same thing |
+| Start right away, but skip photos from the last N days | The owner chose the summary and a warning; age alone would also skip shoots already sorted |
+| Show how many photos are synced to iCloud | The owner decided it brings no value |
+| Refuse to run while a shoot looks unsorted | Sometimes there is nothing to keep in it; a warning is enough |
 | Run on a schedule | It would stop at macOS's dialog anyway, and nobody would have seen the summary |
 | Progress in Terminal (proposed) | Pause, Stop here, the delete step and the Recently Deleted guide would have to be built twice, and closing Terminal would stop the run |
 | An album of photos to convert | The keep album already does this the other way round, and two albums with opposite meanings are easy to mix up |
@@ -66,7 +87,10 @@ Facts it rests on:
   items hold. The vision's principles 1 and 2 and the guardrail in `CLAUDE.md` say the same.
 - The keep album matters more. A photo you forgot to put in it is converted once you say yes. Until Recently Deleted is
   emptied, its original can still be recovered there.
-- The two sync properties are checked on real photos, read-only, before the summary shows them, and go in `RISKS.md`.
+- The unsorted warning is a hint. One kept photo is enough to silence it for the whole shoot, and with a photo taken
+  every day, weeks count as one shoot.
+- The range of delete prompts can be wide until #63 shows what Photos does on a nearly full Mac.
+- The command and its man page have to be put where Terminal finds them, once. The build PR says how.
 - New story S11. M6 gets a second way in (`screens.md`).
 
 ## Conflict check
